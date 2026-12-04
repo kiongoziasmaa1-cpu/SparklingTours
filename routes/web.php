@@ -51,6 +51,15 @@ Route::middleware(['auth', 'staff'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/', [Admin\BookingController::class, 'dashboard'])->name('dashboard');
+        Route::get('/add-content', [Admin\ContentEditorController::class, 'contentHub'])->name('content');
+        Route::get('/gallery', [Admin\ContentEditorController::class, 'gallery'])->name('gallery');
+        Route::post('/gallery', [Admin\ContentEditorController::class, 'uploadGallery'])->name('gallery.store');
+        Route::patch('/gallery/{asset}', [Admin\ContentEditorController::class, 'updateGallery'])->name('gallery.update');
+        Route::delete('/gallery/{asset}', [Admin\ContentEditorController::class, 'deleteGallery'])->name('gallery.destroy');
+        Route::post('/content-editor/save', [Admin\ContentEditorController::class, 'save'])->name('content-editor.save');
+        Route::post('/content-editor/media', [Admin\ContentEditorController::class, 'upload'])->name('content-editor.upload');
+        Route::get('/profile', [Admin\OperationsController::class, 'profile'])->name('profile');
+        Route::patch('/profile', [Admin\OperationsController::class, 'updateProfile'])->name('profile.update');
         Route::get('/bookings', [Admin\BookingController::class, 'index'])->name('bookings.index');
         Route::get('/bookings/{booking}', [Admin\BookingController::class, 'show'])->name('bookings.show');
         Route::patch('/bookings/{booking}', [Admin\BookingController::class, 'update'])->name('bookings.update');

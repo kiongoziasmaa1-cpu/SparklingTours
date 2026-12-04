@@ -42,6 +42,7 @@ class CatalogController extends Controller
             'route' => $route,
             'regions' => Region::all(),
             'media' => MediaAsset::all(),
+            'simpleAdd' => request()->boolean('simple') && ! $route->exists,
         ]);
     }
 
@@ -49,6 +50,35 @@ class CatalogController extends Controller
     {
         abort_unless(auth()->user()->isAdmin(), 403);
         $route ??= new TransportRoute;
+        $simpleAdd = $r->boolean('simple_add') && ! $route->exists;
+        if ($simpleAdd) {
+            $origin = trim((string) $r->input('origin'));
+            $destination = trim((string) $r->input('destination'));
+            $r->merge([
+                'name' => $origin && $destination ? "{$origin} to {$destination}" : '',
+                'description' => $origin && $destination ? "Transport from {$origin} to {$destination}." : '',
+                'instructions' => '',
+                'inclusions' => '',
+                'exclusions' => '',
+                'cutoff_hours' => 0,
+                'active_from' => null,
+                'active_until' => null,
+                'published' => 1,
+                'fares' => collect($r->input('fares', []))->map(fn ($fare) => array_merge([
+                    'mode' => 'road',
+                    'vehicle_description' => null,
+                    'return_price' => null,
+                    'currency' => 'TZS',
+                    'pricing_basis' => 'per_vehicle',
+                    'capacity' => $fare['maximum_passengers'] ?? 4,
+                    'luggage_allowance' => null,
+                    'minimum_passengers' => 1,
+                    'multiple_vehicles' => 0,
+                    'maximum_vehicles' => 1,
+                    'active' => 1,
+                ], is_array($fare) ? $fare : []))->all(),
+            ]);
+        }
         $d = $r->validate([
             'name' => 'required|string|max:150',
             'region_id' => 'required|integer|exists:regions,id',
@@ -64,7 +94,7 @@ class CatalogController extends Controller
             'active_until' => 'nullable|date|after_or_equal:active_from',
             'media_asset_id' => 'nullable|integer|exists:media_assets,id',
             'published' => 'required|boolean',
-            'image' => 'nullable|file|image|mimes:jpg,jpeg,png,webp|max:10240|dimensions:max_width=6000,max_height=6000',
+            'image' => ($simpleAdd ? 'required' : 'nullable').'|file|image|mimes:jpg,jpeg,png,webp|max:10240|dimensions:max_width=6000,max_height=6000',
             'image_alt' => 'nullable|string|max:190',
             'fares' => 'required|array|min:1|max:20',
             'fares.*.id' => 'nullable|integer|exists:transport_fares,id',
@@ -217,7 +247,8 @@ return view('admin.catalog.index', ['type' => $type, 'def' => $def, 'records' =>
             $rules[$name] = $f[2];
         }
         if (array_key_exists('media_asset_id', $def['fields'])) {
-            $rules['image'] = 'nullable|file|image|mimes:jpg,jpeg,png,webp|max:10240|dimensions:max_width=6000,max_height=6000';
+            $requiredImage = ! $record->exists && in_array($type, ['destinations', 'tours', 'activities', 'food'], true);
+            $rules['image'] = ($requiredImage ? 'required' : 'nullable').'|file|image|mimes:jpg,jpeg,png,webp|max:10240|dimensions:max_width=6000,max_height=6000';
             $rules['image_alt'] = 'nullable|string|max:190';
         }
         if ($type === 'pages') {
@@ -247,10 +278,18 @@ return view('admin.catalog.index', ['type' => $type, 'def' => $def, 'records' =>
         }
         if (isset($def['kind'])) {
             $d['kind'] = $def['kind'];
+            if (in_array($type, ['destinations', 'tours', 'activities', 'food'], true)) {
+                $d['summary'] = Str::limit(trim(strip_tags($d['description'])), 600);
+                $d['currency'] = 'TZS';
+                $d['pricing_basis'] = $type === 'food' ? 'per_person_meal' : 'per_person';
+                $d['is_free'] = false;
+                $d['published'] = true;
+                $d['duration_days'] = 1;
+            }
             if (! $record->exists) {
                 $d['slug'] = Str::slug($d['name']).'-'.Str::lower(Str::random(5));
             }
-            if ($d['is_free']) {
+            if (! empty($d['is_free'])) {
                 $d['price'] = '0.00';
             }
         }

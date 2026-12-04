@@ -15,6 +15,38 @@ class CatalogDefinition
     {
         $kinds = ['destinations' => 'destination', 'tours' => 'tour', 'activities' => 'activity', 'food' => 'food', 'guides' => 'guide'];
         $common = ['name' => ['Name', 'text', 'required|string|max:150'], 'region_id' => ['Region', 'region', 'required|integer|exists:regions,id'], 'media_asset_id' => ['Photograph', 'media', 'nullable|integer|exists:media_assets,id']];
+        if (in_array($type, ['destinations', 'tours', 'activities', 'food'], true)) {
+            $fields = [
+                'name' => ['Name', 'text', 'required|string|max:150'],
+                'region_id' => ['Region', 'region', 'required|integer|exists:regions,id'],
+                'description' => ['Description', 'textarea', 'required|string|max:15000'],
+            ];
+            if ($type === 'tours') {
+                $fields += [
+                    'itinerary' => ['Your itinerary', 'textarea', 'required|string|max:15000'],
+                    'inclusions' => ['What’s included', 'textarea', 'required|string|max:3000'],
+                    'exclusions' => ['What’s excluded', 'textarea', 'required|string|max:3000'],
+                    'arrangements' => ['What to arrange separately', 'textarea', 'required|string|max:3000'],
+                    'price' => ['Price per person', 'number', 'required|decimal:0,2|min:0|max:9999999999'],
+                    'transport' => ['Transport', 'textarea', 'required|string|max:3000'],
+                ];
+            } elseif ($type === 'activities') {
+                $fields += [
+                    'inclusions' => ['What’s included', 'textarea', 'required|string|max:3000'],
+                    'exclusions' => ['What’s excluded', 'textarea', 'required|string|max:3000'],
+                    'arrangements' => ['What to arrange separately', 'textarea', 'required|string|max:3000'],
+                    'requirements' => ['Get to know', 'textarea', 'required|string|max:2000'],
+                    'price' => ['Price', 'number', 'required|decimal:0,2|min:0|max:9999999999'],
+                ];
+            } elseif ($type === 'food') {
+                $fields += [
+                    'price' => ['Price', 'number', 'required|decimal:0,2|min:0|max:9999999999'],
+                ];
+            }
+            $fields['media_asset_id'] = ['Photograph', 'media', 'nullable|integer|exists:media_assets,id'];
+
+            return ['model' => CatalogItem::class, 'kind' => $kinds[$type], 'label' => ucfirst($type), 'fields' => $fields];
+        }
         if (isset($kinds[$type])) {
             $fields = array_merge($common, [
                 'name_sw' => ['Kiswahili name', 'text', 'nullable|string|max:150'], 'summary' => ['Short introduction', 'textarea', 'nullable|string|max:600'],

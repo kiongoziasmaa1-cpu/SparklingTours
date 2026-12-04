@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Booking;
+use App\Models\ContentRevision;
 use App\Models\Region;
 use App\Models\SiteSetting;
 use App\Policies\BookingPolicy;
@@ -22,6 +23,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped('site.context', fn () => [
             'site' => SiteSetting::pluck('value', 'key')->all(),
             'regions' => Region::all(),
+            'visual_content' => ContentRevision::query()->latest('id')->first()?->snapshot ?? [],
         ]);
     }
 
@@ -55,6 +57,7 @@ class AppServiceProvider extends ServiceProvider
             $context = app('site.context');
             $view->with('site', $context['site']);
             $view->with('navigationRegions', $context['regions']);
+            $view->with('visualContent', $context['visual_content']);
         });
 
         RateLimiter::for('public-forms', fn (Request $r) => [

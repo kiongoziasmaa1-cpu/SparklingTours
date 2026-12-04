@@ -6,7 +6,7 @@
     <meta name="description" content="@yield('description','Discover Tanzania Mainland and Zanzibar. Plan your tour or request a private transfer.')">
     @vite(['resources/css/app.css','resources/js/app.js'])
 </head>
-<body>
+<body class="public-site {{request()->routeIs('home') ? 'public-home' : ''}}">
     @php($defaultLogoPath = 'images/sparkling-tours-logo.svg')
 <a href="#main" class="visually-hidden-focusable">Skip to content</a>
 <div class="demo-strip contact-strip">
@@ -14,6 +14,12 @@
         <div class="d-flex flex-wrap align-items-center gap-3">
             @if(!empty($site['email']))<a href="mailto:{{$site['email']}}">{{$site['email']}}</a>@endif
             @if(!empty($site['phone']))<a href="tel:{{preg_replace('/[^0-9+]/', '', $site['phone'])}}">{{$site['phone']}}</a>@endif
+            @if(!empty($site['address']))
+                <span class="contact-location">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a7 7 0 0 0-7 7c0 5.1 7 12 7 12s7-6.9 7-12a7 7 0 0 0-7-7Zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5Z"/></svg>
+                    <span>{{$site['address']}}</span>
+                </span>
+            @endif
         </div>
         <div class="social-links d-flex align-items-center gap-2" aria-label="Social media">
             @if(!empty($site['whatsapp']))
@@ -47,22 +53,42 @@
         </div>
     </div>
 </div>
-<nav class="navbar navbar-expand-lg">
-    <div class="container"><a class="navbar-brand" href="{{route('home')}}">
-        <img src="{{asset(!empty($site['logo_path']) ? $site['logo_path'] : $defaultLogoPath)}}" alt="" class="public-site-logo">
-    <span>{{$site['company_name']??'Sparkling Tours'}}
-        <span class="brand-sub">Tanzania &amp; Zanzibar</span>
-    </span></a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navigation" aria-controls="navigation" aria-expanded="false" aria-label="Open navigation">
-        <span class="navbar-toggler-icon"></span></button>
-    <div class="collapse navbar-collapse" id="navigation">
-        <ul class="navbar-nav ms-auto align-items-lg-center"><li class="nav-item"><a class="nav-link" href="{{route('home')}}">{{__('ui.home')}}</a></li><li class="nav-item"><a class="nav-link" href="{{route('pages.show','about')}}">{{__('ui.about')}}
-
-    </a>
-</li>@foreach($navigationRegions as $navRegion)
-<li class="nav-item dropdown">
-    <button class="nav-link dropdown-toggle border-0 bg-transparent" type="button" data-bs-toggle="dropdown" aria-expanded="false">{{$navRegion->name}}</button><ul class="dropdown-menu">@foreach(['destinations','tours','activities','food'] as $category)<li><a class="dropdown-item" href="{{route('catalog.index',[$navRegion->slug,$category])}}">{{__('ui.'.$category)}}</a>
-</li>@endforeach</ul></li>@endforeach<li class="nav-item"><a class="nav-link" href="{{route('transport.index')}}">{{__('ui.transport')}}</a></li><li class="nav-item"><a class="nav-link" href="{{route('gallery')}}">Gallery</a></li><li class="nav-item"><a class="nav-link" href="{{route('contact')}}">{{__('ui.contact')}}</a></li></ul></div></div></nav>
+<nav class="navbar navbar-expand-xl public-navbar" aria-label="Main navigation">
+    <div class="container">
+        <a class="navbar-brand" href="{{route('home')}}">
+            <img src="{{asset(!empty($site['logo_path']) ? $site['logo_path'] : $defaultLogoPath)}}" alt="" class="public-site-logo">
+            <span>{{$site['company_name']??'Sparkling Tours'}}
+                <span class="brand-sub">Tanzania &amp; Zanzibar</span>
+            </span>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navigation" aria-controls="navigation" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navigation">
+            <ul class="navbar-nav align-items-lg-center">
+                <li class="nav-item"><a class="nav-link" href="{{route('home')}}">{{__('ui.home')}}</a></li>
+                @foreach($navigationRegions as $navRegion)
+                    <li class="nav-item dropdown">
+                        <button class="nav-link dropdown-toggle border-0 bg-transparent" type="button" data-bs-toggle="dropdown" aria-expanded="false">{{$navRegion->name}}</button>
+                        <ul class="dropdown-menu">
+                            @foreach(['destinations','tours','activities','food'] as $category)
+                                <li><a class="dropdown-item" href="{{route('catalog.index',[$navRegion->slug,$category])}}">{{__('ui.'.$category)}}</a></li>
+                            @endforeach
+                        </ul>
+                    </li>
+                @endforeach
+                <li class="nav-item"><a class="nav-link" href="{{route('tours.index')}}">{{__('ui.tours')}}</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{route('pages.show','about')}}">{{__('ui.about')}}</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{route('transport.index')}}">{{__('ui.transport')}}</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{route('gallery')}}">Gallery</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{route('contact')}}">{{__('ui.contact')}}</a></li>
+            </ul>
+            <div class="navbar-actions">
+                <a class="public-nav-cta" href="{{route('tour.book')}}">{{__('ui.plan')}} <span aria-hidden="true">↗</span></a>
+            </div>
+        </div>
+    </div>
+</nav>
 <main id="main">@include('components.messages')@yield('content')
 
 </main>
@@ -122,5 +148,6 @@
 </div>
 </div>
 </footer>
+<script type="application/json" id="site-visual-content">@json($visualContent ?? [])</script>
 </body>
 </html>

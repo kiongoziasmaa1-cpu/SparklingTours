@@ -1,1 +1,54 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="csrf-token" content="{{csrf_token()}}"><meta name="robots" content="noindex,nofollow"><title>@yield('title','Dashboard') · {{$site['company_name']??'Sparkling Tours'}}</title>@vite(['resources/css/app.css','resources/js/app.js'])</head><body><div class="admin-shell"><aside class="admin-sidebar"><a class="navbar-brand admin-brand" href="{{route('admin.dashboard')}}">@if(!empty($site['logo_path']))<img class="admin-sidebar-logo" src="{{asset($site['logo_path'])}}" alt="">@else<span class="brand-mark">s</span>@endif<span>{{$site['company_name']??'Sparkling Tours'}}<span class="brand-sub">Operations dashboard</span></span></a><a class="sidebar-link" href="{{route('admin.dashboard')}}">Overview</a><a class="sidebar-link" href="{{route('admin.bookings.index')}}">Bookings &amp; invoices</a>@if(auth()->user()->isAdmin())<div class="sidebar-heading">Experiences</div>@foreach(['destinations'=>'Destinations','tours'=>'Tours','activities'=>'Activities','food'=>'Food & meals','guides'=>'Guide services'] as $key=>$label)<a class="sidebar-link" href="{{route('admin.catalog.index',$key)}}">{{$label}}</a>@endforeach<div class="sidebar-heading">Transport</div><a class="sidebar-link" href="{{route('admin.routes.index')}}">Routes</a><div class="sidebar-heading">Content &amp; administration</div><a class="sidebar-link" href="{{route('admin.catalog.index','preferences')}}">Stay preference options</a><a class="sidebar-link" href="{{route('admin.catalog.index','pages')}}">Information pages</a><a class="sidebar-link" href="{{route('admin.media')}}">Photos &amp; galleries</a><a class="sidebar-link" href="{{route('admin.settings')}}">Website settings</a><a class="sidebar-link" href="{{route('admin.staff')}}">Staff &amp; permissions</a><a class="sidebar-link" href="{{route('admin.deliveries')}}">Notifications &amp; audit</a>@endif<div class="sidebar-heading">Account</div><a class="sidebar-link" href="{{route('home')}}">Open website ↗</a></aside><div><header class="admin-top"><span><button type="button" class="btn btn-sm btn-outline-primary admin-mobile-toggle me-2" data-admin-toggle aria-expanded="false">Menu</button>Operations / @yield('title','Overview')</span><div class="d-flex align-items-center gap-3"><span>{{auth()->user()->name}} <span class="text-muted">({{auth()->user()->role}})</span></span><form action="{{route('logout')}}" method="post">@csrf<button type="submit" class="btn btn-outline-primary btn-sm">Sign out</button></form></div></header>@include('components.messages')<main class="admin-content">@yield('content')</main></div></div></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="csrf-token" content="{{csrf_token()}}">
+    <meta name="robots" content="noindex,nofollow">
+    <title>@yield('title','Dashboard') · {{$site['company_name']??'Sparkling Tours'}}</title>
+    @vite(['resources/css/app.css','resources/js/app.js'])
+</head>
+<body class="admin-page">
+    <div class="admin-shell">
+        <aside class="admin-sidebar">
+            <a class="navbar-brand admin-brand" href="{{route('admin.dashboard')}}">
+                @if(!empty($site['logo_path']))
+                    <img class="admin-sidebar-logo" src="{{asset($site['logo_path'])}}" alt="">
+                @else
+                    <span class="brand-mark">s</span>
+                @endif
+                <span>{{$site['company_name']??'Sparkling Tours'}}<span class="brand-sub">Admin dashboard</span></span>
+            </a>
+            <nav class="admin-sidebar-nav" aria-label="Admin navigation">
+                <a class="sidebar-link @if(request()->routeIs('admin.dashboard')) is-active @endif" href="{{route('admin.dashboard')}}">Dashboard</a>
+                @if(auth()->user()->isAdmin())
+                    <a class="sidebar-link @if(request()->routeIs('admin.content')) is-active @endif" href="{{route('admin.content')}}">Add contents</a>
+                @endif
+                <a class="sidebar-link @if(request()->routeIs('admin.bookings.*','admin.invoices.*')) is-active @endif" href="{{route('admin.bookings.index')}}">Bookings</a>
+                @if(auth()->user()->isAdmin())
+                    <a class="sidebar-link @if(request()->routeIs('admin.staff')) is-active @endif" href="{{route('admin.staff')}}">Add users</a>
+                @endif
+                <a class="sidebar-link @if(request()->routeIs('admin.profile*')) is-active @endif" href="{{route('admin.profile')}}">Profile</a>
+                <form action="{{route('logout')}}" method="post" class="sidebar-logout">
+                    @csrf
+                    <button class="sidebar-link" type="submit">Log out</button>
+                </form>
+            </nav>
+        </aside>
+        <div class="admin-main">
+            <header class="admin-top">
+                <div class="admin-top-heading">
+                    <button type="button" class="btn btn-sm btn-outline-primary admin-mobile-toggle" data-admin-toggle aria-expanded="false">Menu</button>
+                    <span>@yield('title','Dashboard')</span>
+                </div>
+                <div class="admin-top-user">
+                    <span>{{auth()->user()->name}} <span class="text-muted">({{auth()->user()->role}})</span></span>
+                    <a class="btn btn-outline-primary btn-sm" href="{{route('home')}}" target="_blank" rel="noopener noreferrer">Open website</a>
+                </div>
+            </header>
+            @include('components.messages')
+            <main class="admin-content">@yield('content')</main>
+        </div>
+    </div>
+</body>
+</html>

@@ -10,11 +10,17 @@ class SecurityHeaders
     {
         app()->setLocale(in_array($r->session()->get('locale'), ['en', 'sw'], true) ? $r->session()->get('locale') : 'en');
         $response = $next($r);
+        $user = $r->user();
+        $staffUser = ($user?->active ?? false) && in_array($user->role, ['admin', 'guide'], true);
+        $staffPreview = $staffUser && $r->boolean('visual_preview');
+        $staffDashboard = $staffUser && $r->is('admin*');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
-        $response->headers->set('X-Frame-Options', 'DENY');
+        $response->headers->set('X-Frame-Options', $staffPreview ? 'SAMEORIGIN' : 'DENY');
         $response->headers->set('Referrer-Policy', 'no-referrer');
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-        $response->headers->set('Content-Security-Policy', "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://challenges.cloudflare.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
+        $frameSource = $staffDashboard ? "'self' https://challenges.cloudflare.com" : 'https://challenges.cloudflare.com';
+        $frameAncestors = $staffPreview ? "'self'" : "'none'";
+        $response->headers->set('Content-Security-Policy', "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src {$frameSource}; connect-src 'self' https://challenges.cloudflare.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors {$frameAncestors}");
         if ($r->secure()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
         }

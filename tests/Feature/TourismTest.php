@@ -178,6 +178,17 @@ class TourismTest extends TestCase
             ->assertSee('Our vision');
     }
 
+    public function test_business_contact_number_and_social_links_are_shown_site_wide(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('tel:+255776567456', false)
+            ->assertSee('https://wa.me/255776567456', false)
+            ->assertSee('https://www.x.com/esparklintoursandsafaris', false)
+            ->assertSee('https://www.facebook.com/esparklintoursandsafaris', false)
+            ->assertSee('https://www.instagram.com/esparklintoursandsafaris', false);
+    }
+
     public function test_mysql_connection_is_configured_for_cpanel(): void
     {
         $configuration = require config_path('database.php');
@@ -581,9 +592,18 @@ class TourismTest extends TestCase
     {
         $a = $this->admin();
         $this->actingAs($a);
-        foreach (['/admin', '/admin/bookings', '/admin/settings', '/admin/media', '/admin/staff', '/admin/deliveries'] as $url) {
+        foreach (['/admin', '/admin/bookings', '/admin/settings', '/admin/media', '/admin/staff', '/admin/deliveries', '/admin/add-content', '/admin/gallery'] as $url) {
             $this->get($url)->assertOk();
         }
+        $this->get('/admin/add-content')
+            ->assertSee('Gallery')
+            ->assertSee('Transport')
+            ->assertSee('Destinations')
+            ->assertSee('Tours')
+            ->assertSee('Activities')
+            ->assertSee('Food')
+            ->assertDontSee('Guide services')
+            ->assertDontSee('More content and setup');
         foreach (['destinations', 'tours', 'activities', 'food', 'guides', 'vehicles', 'routes', 'fares', 'preferences', 'pages'] as $type) {
             $this->get('/admin/catalog/'.$type)->assertOk();
             $this->get('/admin/catalog/'.$type.'/create')->assertOk();
@@ -591,6 +611,92 @@ class TourismTest extends TestCase
         $this->post('/admin/catalog/vehicles', ['name' => 'New configured van', 'mode' => 'road', 'capacity' => 10, 'active' => 1])->assertRedirect();
         $this->assertDatabaseHas('vehicle_types', ['name' => 'New configured van']);
         $this->get('/admin/catalog/bookings')->assertNotFound();
+    }
+
+    public function test_add_content_forms_match_requested_fields_and_transport_is_published(): void
+    {
+        $this->actingAs($this->admin());
+        $region = Region::where('name', 'Zanzibar')->firstOrFail();
+
+        $this->get(route('admin.catalog.create', 'destinations'))
+            ->assertOk()->assertSee('Description')->assertSee('Upload or replace photograph');
+        $this->get(route('admin.catalog.create', 'activities'))
+            ->assertOk()->assertSee('What’s included')->assertSee('What’s excluded')
+            ->assertSee('What to arrange separately')->assertSee('Get to know')->assertSee('Price');
+        $this->get(route('admin.catalog.create', 'tours'))
+            ->assertOk()->assertSee('Your itinerary')->assertSee('Price per person')->assertSee('Transport');
+        $this->get(route('admin.catalog.create', 'food'))
+            ->assertOk()->assertSee('Description')->assertSee('Price')->assertDontSee('Dietary and allergy information');
+
+        $uploadedPath = null;
+        try {
+            $this->get(route('admin.routes.create', ['simple' => 1]))
+                ->assertOk()->assertSee('Origin area')->assertSee('Destination area')
+                ->assertSee('Approximate journey minutes')->assertSee('Maximum people');
+
+            $this->post(route('admin.routes.store'), [
+                'simple_add' => 1,
+                'region_id' => $region->id,
+                'origin' => 'Airport',
+                'destination' => 'Stone Town',
+                'duration_minutes' => 45,
+                'fares' => [
+                    ['vehicle_type_name' => 'Quick-add van', 'price' => 75000, 'maximum_passengers' => 6],
+                    ['vehicle_type_name' => 'Quick-add car', 'price' => 50000, 'maximum_passengers' => 3],
+                ],
+                'image' => UploadedFile::fake()->image('quick-route.png'),
+            ])->assertRedirect(route('admin.routes.index'))->assertSessionHasNoErrors();
+
+            $route = TransportRoute::where('name', 'Airport to Stone Town')->firstOrFail();
+            $uploadedPath = $route->media->path;
+            $this->assertTrue($route->published);
+            $this->assertCount(2, $route->fares);
+            $this->assertSame(6, $route->fares->firstWhere('vehicleType.name', 'Quick-add van')->maximum_passengers);
+            $this->get('/transport')->assertOk()->assertSee('Airport to Stone Town');
+        } finally {
+            if ($uploadedPath && str_starts_with($uploadedPath, 'images/uploads/')) {
+                @unlink(public_path($uploadedPath));
+            }
+        }
+    }
+
+    public function test_gallery_upload_and_delete_change_public_gallery_visibility(): void
+    {
+        $this->actingAs($this->admin());
+        $uploadedPaths = [];
+        try {
+            $this->post(route('admin.gallery.store'), [
+                'image' => UploadedFile::fake()->image('new-gallery-photo.png'),
+            ])->assertRedirect(route('admin.gallery'))->assertSessionHasNoErrors();
+
+            $photo = MediaAsset::where('alt', 'new-gallery-photo.png')->firstOrFail();
+            $uploadedPaths[] = $photo->path;
+            $this->assertTrue($photo->gallery);
+            $this->get('/gallery')->assertOk()->assertSee($photo->url(), false);
+
+            SiteSetting::setValue('hero_path', $photo->path);
+            $this->patch(route('admin.gallery.update', $photo), [
+                'image' => UploadedFile::fake()->image('replacement-gallery-photo.png'),
+                'alt' => 'Updated gallery photo',
+                'location' => 'Stone Town',
+                'sort_order' => 3,
+            ])->assertRedirect(route('admin.gallery'))->assertSessionHasNoErrors();
+            $photo->refresh();
+            $uploadedPaths[] = $photo->path;
+            $this->assertSame('Updated gallery photo', $photo->alt);
+            $this->assertSame($photo->path, SiteSetting::valueFor('hero_path'));
+            $this->get('/gallery')->assertSee($photo->url(), false);
+
+            $this->delete(route('admin.gallery.destroy', $photo))->assertRedirect(route('admin.gallery'));
+            $this->assertFalse($photo->fresh()->gallery);
+            $this->get('/gallery')->assertOk()->assertDontSee($photo->url(), false);
+        } finally {
+            foreach ($uploadedPaths as $path) {
+                if (str_starts_with($path, 'images/uploads/')) {
+                    @unlink(public_path($path));
+                }
+            }
+        }
     }
 
     public function test_catalogue_region_is_clearly_required_and_validation_is_shown_at_the_field(): void
@@ -618,56 +724,63 @@ class TourismTest extends TestCase
     {
         $this->actingAs($this->admin());
         $region = Region::where('name', 'Zanzibar')->firstOrFail();
+        $uploadedPath = null;
 
-        $this->get('/admin/catalog/food/create')
-            ->assertOk()
-            ->assertSee('Food or meal name')
-            ->assertSee('Short menu description')
-            ->assertSee('Meal price basis')
-            ->assertSee('Dietary and allergy information')
-            ->assertDontSee('Tour duration in days')
-            ->assertDontSee('Guide languages');
+        try {
+            $this->get('/admin/catalog/food/create')
+                ->assertOk()
+                ->assertSee('Description')
+                ->assertSee('Price')
+                ->assertSee('Upload or replace photograph')
+                ->assertDontSee('Meal price basis')
+                ->assertDontSee('Dietary and allergy information')
+                ->assertDontSee('Tour duration in days')
+                ->assertDontSee('Guide languages');
 
-        $this->get('/admin/catalog/guides/create')
-            ->assertOk()
-            ->assertSee('Guide service name')
-            ->assertSee('Guide rate basis')
-            ->assertSee('Languages spoken')
-            ->assertSee('Experience and qualifications')
-            ->assertDontSee('Tour duration in days')
-            ->assertDontSee('Dietary and allergy information');
+            $this->get('/admin/catalog/guides/create')
+                ->assertOk()
+                ->assertSee('Guide service name')
+                ->assertSee('Guide rate basis')
+                ->assertSee('Languages spoken')
+                ->assertSee('Experience and qualifications')
+                ->assertDontSee('Tour duration in days')
+                ->assertDontSee('Dietary and allergy information');
 
-        $this->post('/admin/catalog/food', [
-            'name' => 'Example local lunch',
-            'region_id' => $region->id,
-            'summary' => 'A seasonal local meal.',
-            'price' => '18000.00',
-            'currency' => 'TZS',
-            'pricing_basis' => 'per_person_meal',
-            'requirements' => 'Ask about allergies when booking.',
-            'published' => 1,
-        ])->assertRedirect(route('admin.catalog.index', 'food'));
+            $this->post('/admin/catalog/food', [
+                'name' => 'Example local lunch',
+                'region_id' => $region->id,
+                'description' => 'A seasonal local meal.',
+                'price' => '18000.00',
+                'image' => UploadedFile::fake()->image('local-lunch.png'),
+            ])->assertRedirect(route('admin.catalog.index', 'food'))->assertSessionHasNoErrors();
+            $food = CatalogItem::where('name', 'Example local lunch')->firstOrFail();
+            $uploadedPath = $food->media->path;
 
-        $this->post('/admin/catalog/guides', [
-            'name' => 'Example heritage guide',
-            'region_id' => $region->id,
-            'summary' => 'A local heritage guide.',
-            'price' => '90000.00',
-            'currency' => 'TZS',
-            'pricing_basis' => 'per_day',
-            'languages' => 'Kiswahili, English',
-            'requirements' => 'Licensed local guide.',
-            'published' => 1,
-        ])->assertRedirect(route('admin.catalog.index', 'guides'));
+            $this->post('/admin/catalog/guides', [
+                'name' => 'Example heritage guide',
+                'region_id' => $region->id,
+                'summary' => 'A local heritage guide.',
+                'price' => '90000.00',
+                'currency' => 'TZS',
+                'pricing_basis' => 'per_day',
+                'languages' => 'Kiswahili, English',
+                'requirements' => 'Licensed local guide.',
+                'published' => 1,
+            ])->assertRedirect(route('admin.catalog.index', 'guides'));
 
-        $food = CatalogItem::where('name', 'Example local lunch')->firstOrFail();
-        $guide = CatalogItem::where('name', 'Example heritage guide')->firstOrFail();
-        $this->assertSame('food', $food->kind);
-        $this->assertSame('per_person_meal', $food->pricing_basis);
-        $this->assertSame('guide', $guide->kind);
-        $this->assertSame('per_day', $guide->pricing_basis);
-        $this->get(route('catalog.detail', $food->slug))->assertOk()->assertDontSee('1 day(s)');
-        $this->get(route('catalog.detail', $guide->slug))->assertOk()->assertDontSee('1 day(s)');
+            $guide = CatalogItem::where('name', 'Example heritage guide')->firstOrFail();
+            $this->assertSame('food', $food->kind);
+            $this->assertSame('per_person_meal', $food->pricing_basis);
+            $this->assertTrue($food->published);
+            $this->assertSame('guide', $guide->kind);
+            $this->assertSame('per_day', $guide->pricing_basis);
+            $this->get(route('catalog.detail', $food->slug))->assertOk()->assertDontSee('1 day(s)');
+            $this->get(route('catalog.detail', $guide->slug))->assertOk()->assertDontSee('1 day(s)');
+        } finally {
+            if ($uploadedPath && str_starts_with($uploadedPath, 'images/uploads/')) {
+                @unlink(public_path($uploadedPath));
+            }
+        }
     }
 
     public function test_food_photo_upload_does_not_require_alt_text_and_uses_food_name_as_fallback(): void
@@ -685,8 +798,8 @@ class TourismTest extends TestCase
             $this->post('/admin/catalog/food', [
                 'name' => 'Fresh coconut breakfast',
                 'region_id' => $region->id,
-                'currency' => 'TZS',
-                'pricing_basis' => 'per_person_meal',
+                'description' => 'Fresh coconut and seasonal fruit.',
+                'price' => 15000,
                 'image' => UploadedFile::fake()->image('coconut-breakfast.png'),
             ])->assertRedirect(route('admin.catalog.index', 'food'))->assertSessionHasNoErrors();
 
@@ -702,7 +815,7 @@ class TourismTest extends TestCase
         }
     }
 
-    public function test_tour_form_hides_requested_fields_without_clearing_saved_details_or_photograph(): void
+    public function test_tour_form_edits_requested_fields_without_clearing_saved_photograph(): void
     {
         $this->actingAs($this->admin());
         $tour = CatalogItem::where('kind', 'tour')->firstOrFail();
@@ -719,20 +832,28 @@ class TourismTest extends TestCase
             ->assertOk()
             ->assertDontSee('Photograph')
             ->assertDontSee('media_asset_id', false)
-            ->assertDontSee('Day-by-day itinerary')
-            ->assertDontSee('Services already included in this package')
+            ->assertSee('Your itinerary')
+            ->assertSee('What’s included')
+            ->assertSee('What’s excluded')
+            ->assertSee('What to arrange separately')
+            ->assertSee('Price per person')
+            ->assertSee('Transport')
             ->assertSee('Upload or replace photograph');
 
         $this->patch(route('admin.catalog.update', ['tours', $tour->id]), [
             'name' => $tour->name,
             'region_id' => $tour->region_id,
-            'currency' => $tour->currency,
-            'pricing_basis' => $tour->pricing_basis,
-            'duration_days' => $tour->duration_days,
-        ])->assertRedirect(route('admin.catalog.index', 'tours'));
+            'description' => $tour->description ?: 'Tour details',
+            'itinerary' => 'Updated itinerary',
+            'inclusions' => 'Included item',
+            'exclusions' => 'Excluded item',
+            'arrangements' => 'Arrange separately',
+            'price' => 100000,
+            'transport' => 'Private transport',
+        ])->assertRedirect(route('admin.catalog.index', 'tours'))->assertSessionHasNoErrors();
 
         $tour->refresh();
-        $this->assertSame('Day 1: A sample existing itinerary', $tour->itinerary);
+        $this->assertSame('Updated itinerary', $tour->itinerary);
         $this->assertSame([$includedActivity->id], $tour->included_item_ids);
         $this->assertSame($media->id, $tour->media_asset_id);
     }

@@ -198,6 +198,30 @@ class OperationsController extends Controller
         return view('admin.staff', ['staff' => User::all()]);
     }
 
+    public function profile()
+    {
+        return view('admin.profile', ['user' => auth()->user()]);
+    }
+
+    public function updateProfile(Request $r)
+    {
+        $user = $r->user();
+        $d = $r->validate([
+            'name' => 'required|string|max:150',
+            'email' => ['required', 'email', 'max:190', Rule::unique('users')->ignore($user->id)],
+            'password' => 'nullable|string|min:12|max:200|confirmed',
+        ]);
+        $user->name = $d['name'];
+        $user->email = $d['email'];
+        if (! empty($d['password'])) {
+            $user->password = $d['password'];
+        }
+        $user->save();
+        Audit::record('profile.updated', $user);
+
+        return redirect()->route('admin.profile')->with('status', 'Profile updated successfully.');
+    }
+
     public function saveStaff(Request $r, ?User $user = null)
     {
         $this->admin();

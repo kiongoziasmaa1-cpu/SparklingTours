@@ -2,7 +2,7 @@
 @section('title',$def['label'])
 @section('content')
 <div class="d-flex justify-content-between mb-4">
-    <div><h1>{{$def['label']}}</h1><p>Manage content, availability settings and prices.</p></div>
+    <div><h1>{{$def['label']}}</h1><p>Manage content and availability settings.</p></div>
     <a class="btn btn-primary align-self-start" href="{{route('admin.catalog.create', $type)}}">Add new →</a>
 </div>
 <div class="admin-card">
@@ -14,7 +14,6 @@
                     <tr>
                         <td>{{$record->name ?? $record->title ?? $record->label ?? ($type === 'fares' ? $record->route->name.' / '.$record->vehicleType->name : '#'.$record->id)}}</td>
                         <td>
-                            @if(isset($record->price)){{\App\Support\Money::format($record->price, $record->currency)}} @endif
                             @if(isset($record->published)){{$record->published ? 'Published' : 'Draft'}} @elseif(isset($record->active)){{$record->active ? 'Active' : 'Inactive'}} @endif
                         </td>
                         <td class="text-end text-nowrap">

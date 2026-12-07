@@ -721,3 +721,30 @@ body.public-site .form-check-input:focus{border-color:#087da8;box-shadow:0 0 0 .
 body.public-site .form-check-input:checked{background-color:#087da8;border-color:#087da8}
 body.public-site .dropdown-item:active{background:#087da8}
 body.public-site .dropdown-menu,body.public-site .card,body.public-site .form-panel{border-color:var(--line);background:#fffdf6}
+body.public-site .hero{min-height:clamp(600px,calc(100svh - 130px),850px);padding:clamp(30px,5vw,70px) 0}
+body.public-site .hero::after{background:linear-gradient(90deg,#102f29c9 0%,#102f2978 58%,#102f2938 100%)}
+body.public-site .hero-frame{display:flex;width:100%;max-width:none;min-height:0;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:visible}
+body.public-site .hero-frame::before{display:none}
+body.public-site .hero-content{display:grid;width:min(100% - 48px,1118px);min-height:clamp(480px,calc(100svh - 260px),660px);grid-template-columns:minmax(0,1fr);align-items:center;gap:0;margin:0 auto;padding:clamp(30px,5vw,72px) 0}
+body.public-site .hero-slide{grid-area:1/1;max-width:780px;opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity .55s ease,transform .55s ease,visibility .55s}
+body.public-site .hero-slide.is-active{opacity:1;visibility:visible;transform:translateY(0)}
+body.public-site .hero-content h1{max-width:760px;margin:0 0 22px;color:#fff;font-size:clamp(3rem,7vw,6.1rem);font-weight:500;letter-spacing:-.045em;line-height:1.04;text-wrap:balance}
+body.public-site .hero-content p{max-width:600px;margin:0;color:#fff;font-size:clamp(1rem,1.5vw,1.25rem);line-height:1.7;text-shadow:0 2px 12px #061d1a70}
+body.public-site .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+body.public-site .hero-actions .btn{min-height:48px;display:inline-flex;align-items:center;justify-content:center;padding:12px 22px;border-radius:999px;font-weight:600}
+body.public-site .hero-actions .btn-sand{color:#183d34;box-shadow:0 8px 24px #061d1a35}
+body.public-site .hero-actions .btn-outline-light{border-color:#ffffffc0;background:#ffffff12;color:white}
+@media(max-width:575px){body.public-site .hero{min-height:580px}body.public-site .hero::after{background:#102f29a8}body.public-site .hero-content{width:calc(100% - 40px);min-height:500px;padding:35px 0}body.public-site .hero-content h1{font-size:clamp(2.6rem,10vw,3.8rem)}body.public-site .hero-actions{gap:9px;margin-top:22px}body.public-site .hero-actions .btn{min-height:44px;padding:10px 15px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){body.public-site .hero-slide{transition:none}}
+body.public-site .testimonials-section{padding:32px 0}
+body.public-site .testimonials-intro{min-height:0}
+body.public-site .testimonial-deck.is-carousel{height:350px;min-height:350px}
+@media(max-width:767px){body.public-site .testimonial-deck.is-carousel{height:310px;min-height:310px}}
+.tour-detail-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:24px}
+.tour-detail-gallery .tour-detail-photo{height:clamp(170px,20vw,270px);margin:0!important;border-radius:12px}
+.tour-detail-gallery .tour-detail-photo:first-child{grid-column:1/-1;height:clamp(250px,35vw,420px)}
+@media(max-width:575px){.tour-detail-gallery{gap:8px}.tour-detail-gallery .tour-detail-photo{height:160px}.tour-detail-gallery .tour-detail-photo:first-child{height:250px}}
+body.public-site{font-size:16px}
+@media(min-width:1200px){body.public-site .public-navbar .navbar-brand{font-size:15px}}
+@media(max-width:1199px){body.public-site .public-navbar .navbar-brand{font-size:12px}}
+body.public-site .public-navbar .brand-sub{font-size:7px}

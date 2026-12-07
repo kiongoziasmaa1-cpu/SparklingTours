@@ -93,7 +93,7 @@ return new class extends Migration
             $t->id();
             $t->foreignId('transport_route_id')->constrained();
             $t->foreignId('vehicle_type_id')->constrained();
-            $t->decimal('price', 15, 2);
+            $t->decimal('price', 15, 2)->nullable();
             $t->decimal('return_price', 15, 2)->nullable();
             $t->string('currency', 3)->default('TZS');
             $t->string('pricing_basis')->default('per_vehicle');

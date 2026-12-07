@@ -6,9 +6,8 @@
 @php
     $formDescription = match($type) {
     'destinations' => 'Describe this destination, where it is, and what visitors can expect.',
-    'tours' => 'Set up the tour package, its duration, service details, and price.',
+    'tours' => 'Set up the tour package, its duration, service details, and optional price.',
     'activities' => 'Describe the activity, where it takes place, and any participation requirements.',
-    'food' => 'Add a meal or food experience with its menu details, price, and dietary information.',
     'guides' => 'Add a guide service with languages, coverage areas, experience, and rates.',
     'routes' => 'Save a draft route first, configure its fares, then publish it.',
     default => 'Complete the details for this record.',
@@ -26,6 +25,7 @@
                     $value = old($name, match ($name) {
                         'route_name' => $record->route?->name,
                         'vehicle_type_name' => $record->vehicleType?->name,
+                        'price' => $record->getRawOriginal('price'),
                         default => $record->$name,
                     });
                     $required = str_contains($rules, 'required');
@@ -66,8 +66,7 @@
                                     'vehicle' => $vehicles->pluck('name', 'id')->all(),
                                     'included' => $included->pluck('name', 'id')->all(),
                                     'currency' => ['TZS' => 'TZS', 'USD' => 'USD'],
-                                    'basis' => ['per_person' => 'Per person', 'per_group' => 'Per group', 'per_day' => 'Per day', 'per_person_day' => 'Per person per day', 'per_person_meal' => 'Per person per meal', 'per_unit' => 'Per unit'],
-                                    'food_basis' => ['per_person_meal' => 'Per person per meal', 'per_person' => 'Per person', 'per_group' => 'Per group', 'per_unit' => 'Per item'],
+                                    'basis' => ['per_person' => 'Per person', 'per_group' => 'Per group', 'per_day' => 'Per day', 'per_person_day' => 'Per person per day', 'per_unit' => 'Per unit'],
                                     'guide_basis' => ['per_day' => 'Per day', 'per_person_day' => 'Per person per day', 'per_group' => 'Per group', 'per_person' => 'Per person'],
                                     'fare_basis' => ['per_vehicle' => 'Per vehicle / trip', 'per_person' => 'Per person / seat'],
                                     'mode' => ['road' => 'Road', 'sea' => 'Sea', 'air' => 'Air', 'other' => 'Other'],
@@ -92,10 +91,24 @@
                     <img class="card-photo mb-3" src="{{$record->media->url()}}" alt="{{$record->media->alt}}">
                 @endif
                 <label class="form-label" for="catalog-image">Upload or replace photograph</label>
-                <input class="form-control mb-2" id="catalog-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" @required(!$record->exists && in_array($type, ['destinations', 'tours', 'activities', 'food'], true))>
+                <input class="form-control mb-2" id="catalog-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" @required(!$record->exists && in_array($type, ['destinations', 'tours', 'activities'], true))>
                 <label class="form-label" for="catalog-image-alt">Photo description (optional)</label>
                 <input class="form-control mb-2" id="catalog-image-alt" name="image_alt" type="text" maxlength="190" value="{{old('image_alt')}}" placeholder="Leave blank to use the record name">
                 <div class="form-text">A short image description is helpful for accessibility. If left blank, the record name will be used.</div>
+                @if($type === 'tours')
+                    <label class="form-label mt-3" for="catalog-tour-images">Additional tour photos (optional)</label>
+                    <input class="form-control mb-2" id="catalog-tour-images" name="images[]" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+                    <div class="form-text">Select up to 5 additional photos, up to 5 MB each.</div>
+                    @if($record->exists && $record->images->isNotEmpty())
+                        <div class="row g-2 mt-2">
+                            @foreach($record->images as $tourImage)
+                                <div class="col-6 col-md-4">
+                                    <img class="card-photo rounded" src="{{$tourImage->url()}}" alt="{{$tourImage->alt}}">
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                @endif
             </div>
         @endif
         <button class="btn btn-primary" type="submit">Save changes</button>

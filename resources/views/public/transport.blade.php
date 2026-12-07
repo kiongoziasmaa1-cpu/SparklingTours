@@ -65,13 +65,6 @@
                                 <span class="pill">{{$fare->vehicleType->name}}</span>
                             @endforeach
                         </div>
-                        @foreach($route->activeFares as $fare)
-                            <div class="transport-route-fare">
-                                <span>{{$fare->vehicleType->name}}</span>
-                                <strong>{{\App\Support\Money::format($fare->price,$fare->currency)}}</strong>
-                                <span>{{str_replace('_',' ',$fare->pricing_basis)}}</span>
-                            </div>
-                        @endforeach
                     </div>
                     <a class="btn btn-primary transport-route-book" href="{{route('transport.book',$route->slug)}}">Book transport <span aria-hidden="true">→</span></a>
                 </div>
@@ -115,8 +108,6 @@
 .transport-route-fares{margin-top:auto}
 .transport-route-types{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .transport-route-types .pill{padding:5px 10px;border-color:#dce3db;background:#f5f6ef;color:var(--forest);font-size:10px}
-.transport-route-fare{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:8px 0;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
-.transport-route-fare strong{color:var(--forest);font-size:12px}
 .transport-route-book{display:inline-flex;width:fit-content;align-items:center;gap:10px;margin-top:16px}
 .transport-pagination{margin-top:34px}
 .transport-pagination nav{display:flex;justify-content:center}

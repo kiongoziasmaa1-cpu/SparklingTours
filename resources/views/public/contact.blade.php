@@ -9,11 +9,6 @@
                 <img src="{{ asset('images/2.jpg') }}" alt="" fetchpriority="high">
                 <div class="home-contact-visual-shade"></div>
                 <div class="home-contact-title">
-                    <span class="home-contact-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <path d="m21 3-7.2 18-3.7-7.1L3 10.2 21 3Zm-10.9 10.9L21 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                    </span>
                     <h1 id="contact-heading">Contact us</h1>
                 </div>
             </div>

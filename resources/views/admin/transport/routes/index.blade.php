@@ -17,7 +17,7 @@
                     <td>{{$route->duration_minutes}} min</td>
                     <td>
                         @forelse($route->fares as $fare)
-                            <div>{{$fare->vehicleType->name}} — {{\App\Support\Money::format($fare->price,$fare->currency)}} {{str_replace('_',' ',$fare->pricing_basis)}} @unless($fare->active)<span class="text-muted">(inactive)</span>@endunless</div>
+                            <div>{{$fare->vehicleType->name}} @unless($fare->active)<span class="text-muted">(inactive)</span>@endunless</div>
                         @empty
                             <span class="text-muted">No fares</span>
                         @endforelse

@@ -1,36 +1,52 @@
 @extends('layouts.public')
 @section('content')
+@php
+    $heroSlides = [
+        [
+            'image' => 'zenj.jpg',
+            'title' => $site['hero_heading'] ?? 'Discover Zanzibar and Tanzania.',
+            'description' => $site['hero_text'] ?? 'Find island escapes, remarkable landscapes and journeys shaped around you.',
+        ],
+        [
+            'image' => 'jozaniforest.jpg',
+            'title' => 'Find your way through Zanzibar.',
+            'description' => 'Walk beneath the forest canopy and discover the island at your own pace.',
+        ],
+        [
+            'image' => '8.jpg',
+            'title' => 'Make room for island life.',
+            'description' => 'Explore turquoise shores, local culture and unforgettable coastal experiences.',
+        ],
+        [
+            'image' => 'serengeti-lion.jpg',
+            'title' => 'Come closer to the wild.',
+            'description' => 'Experience Tanzania’s remarkable wildlife and wide-open landscapes.',
+        ],
+        [
+            'image' => 'kilimanjaro-moshi.jpg',
+            'title' => 'See Tanzania from a new perspective.',
+            'description' => 'Plan a journey from the foothills of Kilimanjaro to the places beyond.',
+        ],
+    ];
+@endphp
 <section class="hero" data-hero-slideshow>
     <div class="hero-slides" aria-hidden="true">
-        <img class="hero-image is-active" data-hero-slide src="{{asset('images/zenj.jpg')}}" alt="" fetchpriority="high">
-        <img class="hero-image" data-hero-slide src="{{asset('images/jozaniforest.jpg')}}" alt="" loading="lazy">
-        <img class="hero-image" data-hero-slide src="{{asset('images/8.jpg')}}" alt="" loading="lazy">
-        <img class="hero-image" data-hero-slide src="{{asset('images/serengeti-lion.jpg')}}" alt="" loading="lazy">
-        <img class="hero-image" data-hero-slide src="{{asset('images/kilimanjaro-moshi.jpg')}}" alt="" loading="lazy">
+        @foreach($heroSlides as $slide)
+            <img class="hero-image{{$loop->first ? ' is-active' : ''}}" data-hero-image src="{{asset('images/'.$slide['image'])}}" alt="" @if($loop->first)fetchpriority="high"@else loading="lazy"@endif>
+        @endforeach
     </div>
     <div class="hero-frame">
         <div class="hero-content">
-            <div class="hero-copy">
-                <div>
-                    <div class="eyebrow hero-eyebrow">Journeys shaped around you</div>
-                    <h1>{{$site['hero_heading']??'Find your kind of Zanzibar.'}}</h1>
-                </div>
-                <div class="hero-footnote">Zanzibar <span aria-hidden="true">·</span> Island escapes <span aria-hidden="true">·</span> Your own pace</div>
-            </div>
-            <div class="hero-aside">
-                <div>
-                    <div class="eyebrow hero-eyebrow">A little more than a getaway</div>
-                    <p>{{$site['hero_text']??'From quiet island shores to the wild heart of the mainland, make room for a journey that feels like yours.'}}</p>
+            @foreach($heroSlides as $slide)
+                <div class="hero-slide{{$loop->first ? ' is-active' : ''}}" data-hero-slide aria-hidden="{{$loop->first ? 'false' : 'true'}}">
+                    <h1>{{$slide['title']}}</h1>
+                    <p>{{$slide['description']}}</p>
                     <div class="hero-actions">
-                        <a class="btn btn-sand" href="{{route('tour.book')}}">{{$site['hero_button_primary']??__('ui.plan')}} <span aria-hidden="true">↗</span></a>
-                        <a class="btn btn-outline-light" href="{{route('tours.index')}}">{{$site['hero_button_secondary']??__('ui.browse_tours')}}</a>
+                        <a class="btn btn-sand" href="{{route('tour.book')}}">Plan your trip</a>
+                        <a class="btn btn-outline-light" href="{{route('tours.index')}}">Book available tours</a>
                     </div>
                 </div>
-                <a class="hero-scroll" href="#why-travel-with-us">
-                    <span>Discover what makes it special</span>
-                    <span class="hero-scroll-icon" aria-hidden="true">↓</span>
-                </a>
-            </div>
+            @endforeach
         </div>
     </div>
 </section>
@@ -102,16 +118,6 @@
                         aria-label="{{ $feature['number'] }} {{ $feature['title'] }}"
                         tabindex="{{ $loop->first ? '0' : '-1' }}">
                         <img src="{{ asset('images/'.$feature['image']) }}" alt="" loading="lazy">
-                        <span class="why-image-shade"></span>
-                        <span class="why-image-icon" aria-hidden="true">
-                            @if($loop->first)
-                                <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.5"/><path d="m14.8 9.2-1.7 4-4 1.6 1.7-4 4-1.6Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-                            @elseif($loop->last)
-                                <svg viewBox="0 0 24 24" fill="none"><path d="M3 16.5 21 7l-6.7 14-2.6-6.4L3 16.5Zm8.7-1.9L21 7M5 5.5h5m-2.5-2.5v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                            @else
-                                <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="6" width="16" height="14" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M9 6V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V6m-11 5h16m-11 0v2m6-2v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                            @endif
-                        </span>
                     </button>
                 @endforeach
             </div>

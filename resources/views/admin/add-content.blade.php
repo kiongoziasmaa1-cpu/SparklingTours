@@ -25,7 +25,7 @@
             </div>
         </article>
     </div>
-    @foreach(['destinations'=>'Destinations','tours'=>'Tours','activities'=>'Activities','food'=>'Food'] as $type=>$label)
+    @foreach(['destinations'=>'Destinations','tours'=>'Tours','activities'=>'Activities'] as $type=>$label)
         <div class="col-md-6 col-xl-4">
             <article class="admin-card content-choice">
                 <h2>{{$label}}</h2>

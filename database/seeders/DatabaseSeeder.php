@@ -46,7 +46,6 @@ class DatabaseSeeder extends Seeder
         $serengeti = $make('serengeti', 'destination', 'Serengeti landscapes', $m->id, null, 'serengeti-lion.jpg');
         $kilimanjaro = $make('kilimanjaro', 'destination', 'Kilimanjaro foothills', $m->id, null, 'kilimanjaro-moshi.jpg');
         $guide = $make('zanzibar-guide', 'guide', 'Local cultural guide', $z->id, '120000.00', 'stone-town.jpg', ['pricing_basis' => 'per_day', 'languages' => 'English, Kiswahili']);
-        $meal = $make('zanzibar-lunch', 'food', 'Zanzibar lunch experience', $z->id, '25000.00', 'zanzibar-beach.jpg', ['pricing_basis' => 'per_person_meal', 'requirements' => 'Tell us about dietary requirements when submitting your request.']);
         $boat = $make('coastal-boat-experience', 'activity', 'Coastal dhow experience', $z->id, '60000.00', 'zanzibar-dhow.jpg', ['requirements' => 'Marine conditions and suitable participation requirements will be checked by the operator.']);
         $safariguide = $make('mainland-guide', 'guide', 'Mainland safari guide', $m->id, '150000.00', 'serengeti-safari-vehicle.jpg', ['pricing_basis' => 'per_day', 'languages' => 'English, Kiswahili']);
         $make('stone-town-and-coast', 'tour', 'Stone Town & island rhythm', $z->id, '160000.00', 'stone-town.jpg', ['itinerary' => 'Day 1: Discover Stone Town, then enjoy time on the coast.', 'inclusions' => "Local guide\nSelected walking experiences", 'exclusions' => "Accommodation\nMeals unless added separately\nStandalone airport transfers", 'included_item_ids' => [$guide->id]]);

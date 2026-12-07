@@ -6,6 +6,8 @@
     <meta name="csrf-token" content="{{csrf_token()}}">
     <meta name="robots" content="noindex,nofollow">
     <title>@yield('title','Dashboard') · {{$site['company_name']??'Sparkling Tours'}}</title>
+    <link rel="icon" type="image/png" href="{{asset('images/logo.png')}}">
+    <link rel="apple-touch-icon" href="{{asset('images/logo.png')}}">
     @vite(['resources/css/app.css','resources/js/app.js'])
 </head>
 <body class="admin-page">

@@ -65,7 +65,7 @@ class BookingController extends Controller
     {
         $tour = $r->filled('tour') ? CatalogItem::published()->where('kind', 'tour')->findOrFail($r->integer('tour')) : null;
 
-        return view('booking.tour', ['tour' => $tour, 'regions' => Region::all(), 'items' => CatalogItem::published()->where('kind', '!=', 'tour')->orderBy('kind')->get(), 'options' => PreferenceOption::where('active', true)->get()->groupBy('group')]);
+        return view('booking.tour', ['tour' => $tour, 'regions' => Region::all(), 'items' => CatalogItem::published()->whereIn('kind', ['destination', 'activity', 'guide'])->orderBy('kind')->get(), 'options' => PreferenceOption::where('active', true)->get()->groupBy('group')]);
     }
 
     public function transportForm(string $slug)

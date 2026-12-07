@@ -38,12 +38,14 @@ final class TransportPricingService
         $quantity = $fare->pricing_basis === 'per_person' ? $pax : $vehicles;
         $currency = $d['currency'];
         $rate = SiteSetting::valueFor('usd_tzs_rate');
-        $pending = $fare->currency !== $currency && ! $rate;
+        $farePrice = $fare->getRawOriginal('price');
+        $returnFarePrice = $fare->getRawOriginal('return_price');
+        $pending = $farePrice === null || ($fare->currency !== $currency && ! $rate);
         if ($pending) {
             $price = null;
         } else {
             try {
-                $price = Money::convert(Money::minor($fare->price), $fare->currency, $currency, $rate);
+                $price = Money::convert(Money::minor($farePrice), $fare->currency, $currency, $rate);
             } catch (\InvalidArgumentException $e) {
                 $this->fail($e->getMessage());
             }
@@ -54,7 +56,7 @@ final class TransportPricingService
         $snapshot = ['route_id' => $route->id, 'route' => $route->name, 'origin' => $route->origin, 'destination' => $route->destination, 'vehicle' => $fare->vehicleType->name, 'capacity' => $fare->capacity, 'inclusions' => $route->inclusions, 'exclusions' => $route->exclusions, 'rate' => $rate];
         $lines = [['description' => $route->origin.' to '.$route->destination.' - '.$fare->vehicleType->name, 'quantity' => $quantity, 'unit' => $fare->pricing_basis, 'unit_price' => $price === null ? null : Money::decimal($price), 'amount' => $price === null ? null : Money::decimal($price * $quantity), 'snapshot' => $snapshot]];
         if (! empty($d['return_at'])) {
-            if ($fare->return_price === null) {
+            if ($returnFarePrice === null) {
                 $this->fail('A return service is not configured for this option.');
             }
             $return = CarbonImmutable::parse($d['return_at'], config('tourism.timezone'));
@@ -69,7 +71,7 @@ final class TransportPricingService
                 $pending = true;
             } else {
                 try {
-                    $returnPrice = Money::convert(Money::minor($fare->return_price), $fare->currency, $currency, $rate);
+                    $returnPrice = Money::convert(Money::minor($returnFarePrice), $fare->currency, $currency, $rate);
                 } catch (\InvalidArgumentException $e) {
                     $this->fail($e->getMessage());
                 }

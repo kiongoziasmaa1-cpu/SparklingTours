@@ -4,6 +4,8 @@
     <meta name="csrf-token" content="{{csrf_token()}}">
     <title>@yield('title', $site['company_name']??'Sparkling Tours and Safaris')</title>
     <meta name="description" content="@yield('description','Discover Tanzania Mainland and Zanzibar. Plan your tour or request a private transfer.')">
+    <link rel="icon" type="image/png" href="{{asset('images/logo.png')}}">
+    <link rel="apple-touch-icon" href="{{asset('images/logo.png')}}">
     @vite(['resources/css/app.css','resources/js/app.js'])
 </head>
 <body class="public-site {{request()->routeIs('home') ? 'public-home' : ''}}">
@@ -71,13 +73,12 @@
                     <li class="nav-item dropdown">
                         <button class="nav-link dropdown-toggle border-0 bg-transparent" type="button" data-bs-toggle="dropdown" aria-expanded="false">{{$navRegion->name}}</button>
                         <ul class="dropdown-menu">
-                            @foreach(['destinations','tours','activities','food'] as $category)
+                            @foreach(['destinations','tours','activities'] as $category)
                                 <li><a class="dropdown-item" href="{{route('catalog.index',[$navRegion->slug,$category])}}">{{__('ui.'.$category)}}</a></li>
                             @endforeach
                         </ul>
                     </li>
                 @endforeach
-                <li class="nav-item"><a class="nav-link" href="{{route('tours.index')}}">{{__('ui.tours')}}</a></li>
                 <li class="nav-item"><a class="nav-link" href="{{route('pages.show','about')}}">{{__('ui.about')}}</a></li>
                 <li class="nav-item"><a class="nav-link" href="{{route('transport.index')}}">{{__('ui.transport')}}</a></li>
                 <li class="nav-item"><a class="nav-link" href="{{route('gallery')}}">Gallery</a></li>

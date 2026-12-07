@@ -101,7 +101,7 @@ class CatalogController extends Controller
             'fares.*.vehicle_type_name' => 'required|string|max:150|distinct:ignore_case',
             'fares.*.mode' => 'required|in:road,sea,air,other',
             'fares.*.vehicle_description' => 'nullable|string|max:3000',
-            'fares.*.price' => 'required|decimal:0,2|min:0|max:9999999999',
+            'fares.*.price' => 'nullable|decimal:0,2|min:0|max:9999999999',
             'fares.*.return_price' => 'nullable|decimal:0,2|min:0|max:9999999999',
             'fares.*.currency' => 'required|in:TZS,USD',
             'fares.*.pricing_basis' => 'required|in:per_vehicle,per_person',
@@ -176,7 +176,7 @@ class CatalogController extends Controller
                 $fare = empty($fareData['id']) ? new TransportFare : $route->fares()->findOrFail($fareData['id']);
                 $fare->fill([
                     'vehicle_type_id' => $vehicle->id,
-                    'price' => $fareData['price'],
+                    'price' => $fareData['price'] ?? null,
                     'return_price' => $fareData['return_price'] ?? null,
                     'currency' => $fareData['currency'],
                     'pricing_basis' => $fareData['pricing_basis'],
@@ -231,6 +231,9 @@ return view('admin.catalog.index', ['type' => $type, 'def' => $def, 'records' =>
         if ($type === 'fares' && $record->exists) {
             $record->load(['route', 'vehicleType']);
         }
+        if ($type === 'tours' && $record->exists) {
+            $record->load('images');
+        }
 
         return view('admin.catalog.form', compact('type', 'def', 'record') + ['regions' => Region::all(), 'media' => MediaAsset::all(), 'routes' => TransportRoute::all(), 'vehicles' => VehicleType::all(), 'included' => CatalogItem::where('kind', '!=', 'tour')->get()]);
     }
@@ -247,9 +250,13 @@ return view('admin.catalog.index', ['type' => $type, 'def' => $def, 'records' =>
             $rules[$name] = $f[2];
         }
         if (array_key_exists('media_asset_id', $def['fields'])) {
-            $requiredImage = ! $record->exists && in_array($type, ['destinations', 'tours', 'activities', 'food'], true);
+            $requiredImage = ! $record->exists && in_array($type, ['destinations', 'tours', 'activities'], true);
             $rules['image'] = ($requiredImage ? 'required' : 'nullable').'|file|image|mimes:jpg,jpeg,png,webp|max:10240|dimensions:max_width=6000,max_height=6000';
             $rules['image_alt'] = 'nullable|string|max:190';
+        }
+        if ($type === 'tours') {
+            $rules['images'] = 'nullable|array|max:5';
+            $rules['images.*'] = 'image|mimes:jpg,jpeg,png,webp|max:5120|dimensions:max_width=6000,max_height=6000';
         }
         if ($type === 'pages') {
             $rules['slug'] .= '|'.Rule::unique('pages', 'slug')->ignore($id);
@@ -278,10 +285,10 @@ return view('admin.catalog.index', ['type' => $type, 'def' => $def, 'records' =>
         }
         if (isset($def['kind'])) {
             $d['kind'] = $def['kind'];
-            if (in_array($type, ['destinations', 'tours', 'activities', 'food'], true)) {
+            if (in_array($type, ['destinations', 'tours', 'activities'], true)) {
                 $d['summary'] = Str::limit(trim(strip_tags($d['description'])), 600);
                 $d['currency'] = 'TZS';
-                $d['pricing_basis'] = $type === 'food' ? 'per_person_meal' : 'per_person';
+                $d['pricing_basis'] = 'per_person';
                 $d['is_free'] = false;
                 $d['published'] = true;
                 $d['duration_days'] = 1;
@@ -322,6 +329,19 @@ return view('admin.catalog.index', ['type' => $type, 'def' => $def, 'records' =>
         }
         unset($d['image'], $d['image_alt']);
         $record->fill($d)->save();
+        if ($type === 'tours' && $r->hasFile('images')) {
+            $sortOrder = $record->images()->count();
+            foreach ($r->file('images') as $index => $upload) {
+                $asset = MediaAsset::create([
+                    'path' => app(MediaLibrary::class)->store($upload),
+                    'alt' => $record->name.' - additional tour photo '.($index + 1),
+                    'region_id' => $record->region_id,
+                    'gallery' => false,
+                    'sort_order' => $sortOrder,
+                ]);
+                $record->images()->attach($asset->id, ['sort_order' => $sortOrder++]);
+            }
+        }
         Audit::record('catalog.saved', $record, ['section' => $type]);
 
         return redirect()->route('admin.catalog.index',$type)->with('status','Saved successfully.');

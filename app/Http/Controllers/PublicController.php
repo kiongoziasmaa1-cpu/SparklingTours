@@ -47,7 +47,7 @@ class PublicController extends Controller
     public function catalog(Request $r, ?string $region = null, ?string $category = null)
     {
         $regionModel = $region ? Region::where('slug', $region)->firstOrFail() : null;
-        $map = ['destinations' => 'destination', 'tours' => 'tour', 'activities' => 'activity', 'food' => 'food', 'travel-guide' => 'guide'];
+        $map = ['destinations' => 'destination', 'tours' => 'tour', 'activities' => 'activity', 'travel-guide' => 'guide'];
         abort_unless(isset($map[$category ?? 'tours']), 404);
         $q = CatalogItem::published()->where('kind', $map[$category ?? 'tours'])->with(['media', 'region']);
         if ($regionModel) {
@@ -59,7 +59,7 @@ class PublicController extends Controller
 
     public function detail(string $slug)
     {
-        return view('public.detail', ['item' => CatalogItem::published()->with('media', 'region')->where('slug', $slug)->firstOrFail()]);
+        return view('public.detail', ['item' => CatalogItem::published()->where('kind', '!=', 'food')->with(['media', 'region', 'images'])->where('slug', $slug)->firstOrFail()]);
     }
 
     public function transport(Request $r)
@@ -122,7 +122,7 @@ class PublicController extends Controller
     public function sitemap()
     {
         $urls = [url('/'), route('transport.index'), route('tours.index')];
-        foreach (CatalogItem::published()->get() as $item) {
+        foreach (CatalogItem::published()->where('kind', '!=', 'food')->get() as $item) {
             $urls[] = route('catalog.detail', $item->slug);
         } foreach (Page::where('published', true)->get() as $p) {
             $urls[] = route('pages.show', $p->slug);

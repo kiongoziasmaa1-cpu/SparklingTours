@@ -23,6 +23,13 @@ class CatalogItem extends Model
         return $this->belongsTo(MediaAsset::class, 'media_asset_id');
     }
 
+    public function images()
+    {
+        return $this->belongsToMany(MediaAsset::class, 'catalog_item_images')
+            ->withPivot('sort_order')
+            ->orderByPivot('sort_order');
+    }
+
     public function scopePublished($q)
     {
         return $q->where('published', true);

@@ -34,6 +34,9 @@ class CatalogController extends Controller
     {
         abort_unless(auth()->user()->isAdmin(), 403);
         $route ??= new TransportRoute;
+        if (request()->boolean('simple') && ! $route->exists) {
+            return view('admin.transport.routes.quick-form', ['regions' => Region::all()]);
+        }
         if ($route->exists) {
             $route->load(['region', 'media', 'fares.vehicleType']);
         }
@@ -52,32 +55,7 @@ class CatalogController extends Controller
         $route ??= new TransportRoute;
         $simpleAdd = $r->boolean('simple_add') && ! $route->exists;
         if ($simpleAdd) {
-            $origin = trim((string) $r->input('origin'));
-            $destination = trim((string) $r->input('destination'));
-            $r->merge([
-                'name' => $origin && $destination ? "{$origin} to {$destination}" : '',
-                'description' => $origin && $destination ? "Transport from {$origin} to {$destination}." : '',
-                'instructions' => '',
-                'inclusions' => '',
-                'exclusions' => '',
-                'cutoff_hours' => 0,
-                'active_from' => null,
-                'active_until' => null,
-                'published' => 1,
-                'fares' => collect($r->input('fares', []))->map(fn ($fare) => array_merge([
-                    'mode' => 'road',
-                    'vehicle_description' => null,
-                    'return_price' => null,
-                    'currency' => 'TZS',
-                    'pricing_basis' => 'per_vehicle',
-                    'capacity' => $fare['maximum_passengers'] ?? 4,
-                    'luggage_allowance' => null,
-                    'minimum_passengers' => 1,
-                    'multiple_vehicles' => 0,
-                    'maximum_vehicles' => 1,
-                    'active' => 1,
-                ], is_array($fare) ? $fare : []))->all(),
-            ]);
+            return $this->saveSimpleRoute($r);
         }
         $d = $r->validate([
             'name' => 'required|string|max:150',
@@ -196,6 +174,30 @@ class CatalogController extends Controller
         return redirect()->route('admin.routes.index')->with('status', 'Route and fares saved successfully.');
     }
 
+    private function saveSimpleRoute(Request $request)
+    {
+        $data = $request->validate([
+            'route' => ['required', 'string', 'max:150', 'regex:/^.+\s+(?:to|[-–—→])\s+.+$/iu'],
+            'region_id' => 'required|integer|exists:regions,id',
+            'duration_minutes' => 'required|integer|min:1|max:10000',
+        ], ['route.regex' => 'Enter the route as a starting point and destination separated by “to”.']);
+        [$origin, $destination] = preg_split('/\s+(?:to|[-–—→])\s+/iu', trim($data['route']), 2);
+
+        $route = TransportRoute::create([
+            'region_id' => $data['region_id'],
+            'name' => trim($data['route']),
+            'slug' => Str::slug($data['route']).'-'.Str::lower(Str::random(5)),
+            'origin' => trim($origin),
+            'destination' => trim($destination),
+            'duration_minutes' => $data['duration_minutes'],
+            'description' => 'Transport service from '.trim($origin).' to '.trim($destination).'.',
+            'published' => true,
+        ]);
+        Audit::record('catalog.saved', $route, ['section' => 'routes']);
+
+        return redirect()->route('admin.routes.index')->with('status', 'Transport route added successfully.');
+    }
+
     public function destroyRoute(TransportRoute $route)
     {
         abort_unless(auth()->user()->isAdmin(), 403);
@@ -250,7 +252,7 @@ return view('admin.catalog.index', ['type' => $type, 'def' => $def, 'records' =>
             $rules[$name] = $f[2];
         }
         if (array_key_exists('media_asset_id', $def['fields'])) {
-            $requiredImage = ! $record->exists && in_array($type, ['destinations', 'tours', 'activities'], true);
+            $requiredImage = ! $record->exists && in_array($type, ['destinations', 'activities'], true);
             $rules['image'] = ($requiredImage ? 'required' : 'nullable').'|file|image|mimes:jpg,jpeg,png,webp|max:10240|dimensions:max_width=6000,max_height=6000';
             $rules['image_alt'] = 'nullable|string|max:190';
         }

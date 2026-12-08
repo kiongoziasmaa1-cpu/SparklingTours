@@ -108,7 +108,7 @@ if(visualEditor){
         const textTarget=target=>{
             const element=target.closest('h1,h2,h3,h4,h5,p,li,blockquote,figcaption,label,a,small,strong,em,span,div');
             if(!element||element.children.length||!element.textContent.trim())return null;
-            if(element.closest('nav,button,[role="button"],input,textarea,select,script,style,[aria-hidden="true"],[hidden]'))return null;
+            if(element.closest('a,nav,button,[role="button"],input,textarea,select,script,style,[aria-hidden="true"],[hidden]'))return null;
             return element;
         };
         const positionRemoveButton=target=>{
@@ -225,7 +225,7 @@ if(visualEditor){
                     saveDraft(scope,path,{type:'text',value});
                 };
             },true);
-            setStatus('Click text or a photo to edit. Menu links and buttons are not editable.');
+            setStatus('Click page text or a photo to edit. Links, navigation and buttons stay unchanged.');
         };
         fileInput.addEventListener('change',async()=>{
             const file=fileInput.files?.[0];

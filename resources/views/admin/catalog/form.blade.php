@@ -91,14 +91,14 @@
                     <img class="card-photo mb-3" src="{{$record->media->url()}}" alt="{{$record->media->alt}}">
                 @endif
                 <label class="form-label" for="catalog-image">Upload or replace photograph</label>
-                <input class="form-control mb-2" id="catalog-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" @required(!$record->exists && in_array($type, ['destinations', 'tours', 'activities'], true))>
+                <input class="form-control mb-2" id="catalog-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" @required(!$record->exists && in_array($type, ['destinations', 'activities'], true))>
                 <label class="form-label" for="catalog-image-alt">Photo description (optional)</label>
                 <input class="form-control mb-2" id="catalog-image-alt" name="image_alt" type="text" maxlength="190" value="{{old('image_alt')}}" placeholder="Leave blank to use the record name">
                 <div class="form-text">A short image description is helpful for accessibility. If left blank, the record name will be used.</div>
                 @if($type === 'tours')
                     <label class="form-label mt-3" for="catalog-tour-images">Additional tour photos (optional)</label>
                     <input class="form-control mb-2" id="catalog-tour-images" name="images[]" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-                    <div class="form-text">Select up to 5 additional photos, up to 5 MB each.</div>
+                    <div class="form-text">All tour photos are optional. Select up to 5 additional photos, up to 5 MB each.</div>
                     @if($record->exists && $record->images->isNotEmpty())
                         <div class="row g-2 mt-2">
                             @foreach($record->images as $tourImage)

@@ -66,6 +66,37 @@ class ContentEditorTest extends TestCase
         $this->assertSame('Updated tour page copy', $snapshot['/experience/example-tour']['body>main:nth-of-type(1)>p:nth-of-type(1)']['value']);
     }
 
+    public function test_admin_can_save_content_for_all_public_website_pages(): void
+    {
+        $pages = [
+            '/',
+            '/tours',
+            '/explore/zanzibar/tours',
+            '/experience/example-tour',
+            '/book-tour/example-tour',
+            '/transport',
+            '/transport/airport-transfer',
+            '/plan-your-trip',
+            '/gallery',
+            '/contact',
+            '/about',
+            '/privacy',
+            '/terms',
+            '/photo-credits',
+        ];
+        $items = array_map(fn (string $page): array => [
+            'page' => $page,
+            'path' => 'body>p:nth-of-type(1)',
+            'type' => 'text',
+            'value' => 'Updated public page content',
+        ], $pages);
+
+        $this->actingAs($this->user())
+            ->postJson(route('admin.content-editor.save'), ['items' => $items])
+            ->assertOk()
+            ->assertJsonPath('saved', count($pages));
+    }
+
     public function test_booking_and_admin_pages_cannot_be_edited_in_the_visual_editor(): void
     {
         foreach (['/admin', '/booking/review/test-draft', '/login'] as $page) {

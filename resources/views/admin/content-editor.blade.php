@@ -4,11 +4,13 @@
     @if(auth()->user()->isAdmin())
         <div class="visual-editor-toolbar">
             <h2>Website preview</h2>
+            <p>Edit text and photos on public pages here. Links, navigation and buttons stay unchanged.</p>
         </div>
         <div class="visual-editor-status" data-content-status role="status" aria-live="polite">Loading website preview…</div>
     @else
         <div class="visual-editor-toolbar">
             <h2>Website preview</h2>
+            <p>Edit text and photos on public pages here. Links, navigation and buttons stay unchanged.</p>
         </div>
     @endif
     <div class="visual-editor-frame-wrap">

@@ -18,24 +18,32 @@
     <div class="col-md-6 col-xl-4">
         <article class="admin-card content-choice">
             <h2>Transport</h2>
-            <p>Add routes with vehicle options and fares.</p>
+            <p>Add a route, its approximate travel time and region.</p>
             <div class="d-flex flex-wrap gap-2">
-                <a class="btn btn-primary" href="{{route('admin.routes.create',['simple'=>1])}}">Add transport</a>
+                <a class="btn btn-primary" href="{{route('admin.routes.create',['simple'=>1])}}">Add transport route</a>
                 <a class="btn btn-outline-primary" href="{{route('admin.routes.index')}}">Manage routes</a>
             </div>
         </article>
     </div>
-    @foreach(['destinations'=>'Destinations','tours'=>'Tours','activities'=>'Activities'] as $type=>$label)
-        <div class="col-md-6 col-xl-4">
-            <article class="admin-card content-choice">
-                <h2>{{$label}}</h2>
-                <p>Add and manage {{$label}} available to website visitors.</p>
-                <div class="d-flex flex-wrap gap-2">
-                    <a class="btn btn-primary" href="{{route('admin.catalog.create',$type)}}">Add</a>
-                    <a class="btn btn-outline-primary" href="{{route('admin.catalog.index',$type)}}">Manage</a>
-                </div>
-            </article>
-        </div>
-    @endforeach
+    <div class="col-md-6 col-xl-4">
+        <article class="admin-card content-choice">
+            <h2>Tours</h2>
+            <p>Add and manage tours shown on the Zanzibar and Mainland pages.</p>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-primary" href="{{route('admin.catalog.create','tours')}}">Add tour</a>
+                <a class="btn btn-outline-primary" href="{{route('admin.catalog.index','tours')}}">Manage tours</a>
+            </div>
+        </article>
+    </div>
+    <div class="col-md-6 col-xl-4">
+        <article class="admin-card content-choice">
+            <h2>Activities</h2>
+            <p>Add and manage activities shown on the Zanzibar and Mainland pages.</p>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-primary" href="{{route('admin.catalog.create','activities')}}">Add activity</a>
+                <a class="btn btn-outline-primary" href="{{route('admin.catalog.index','activities')}}">Manage activities</a>
+            </div>
+        </article>
+    </div>
 </div>
 @endsection

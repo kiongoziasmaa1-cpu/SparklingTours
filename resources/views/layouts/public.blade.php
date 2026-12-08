@@ -69,16 +69,14 @@
         <div class="collapse navbar-collapse" id="navigation">
             <ul class="navbar-nav align-items-lg-center">
                 <li class="nav-item"><a class="nav-link" href="{{route('home')}}">{{__('ui.home')}}</a></li>
-                @foreach($navigationRegions as $navRegion)
-                    <li class="nav-item dropdown">
-                        <button class="nav-link dropdown-toggle border-0 bg-transparent" type="button" data-bs-toggle="dropdown" aria-expanded="false">{{$navRegion->name}}</button>
-                        <ul class="dropdown-menu">
-                            @foreach(['destinations','tours','activities'] as $category)
-                                <li><a class="dropdown-item" href="{{route('catalog.index',[$navRegion->slug,$category])}}">{{__('ui.'.$category)}}</a></li>
-                            @endforeach
-                        </ul>
-                    </li>
-                @endforeach
+                <li class="nav-item dropdown">
+                    <button class="nav-link dropdown-toggle border-0 bg-transparent" type="button" data-bs-toggle="dropdown" aria-expanded="false">{{__('ui.tours')}}</button>
+                    <ul class="dropdown-menu">
+                        @foreach($navigationRegions as $navRegion)
+                            <li><a class="dropdown-item" href="{{route('catalog.index',[$navRegion->slug,'tours'])}}">{{$navRegion->name}}</a></li>
+                        @endforeach
+                    </ul>
+                </li>
                 <li class="nav-item"><a class="nav-link" href="{{route('pages.show','about')}}">{{__('ui.about')}}</a></li>
                 <li class="nav-item"><a class="nav-link" href="{{route('transport.index')}}">{{__('ui.transport')}}</a></li>
                 <li class="nav-item"><a class="nav-link" href="{{route('gallery')}}">Gallery</a></li>

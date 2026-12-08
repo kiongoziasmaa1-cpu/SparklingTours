@@ -47,7 +47,24 @@ class PublicController extends Controller
     public function catalog(Request $r, ?string $region = null, ?string $category = null)
     {
         $regionModel = $region ? Region::where('slug', $region)->firstOrFail() : null;
-        $map = ['destinations' => 'destination', 'tours' => 'tour', 'activities' => 'activity', 'travel-guide' => 'guide'];
+        $map = ['destinations' => 'destination', 'activities' => 'activity', 'travel-guide' => 'guide'];
+        if (($category ?? 'tours') === 'tours') {
+            $regionQuery = function (string $kind) use ($regionModel) {
+                $query = CatalogItem::published()->where('kind', $kind)->with(['media', 'region', 'images']);
+                if ($regionModel) {
+                    $query->where('region_id', $regionModel->id);
+                }
+
+                return $query->orderBy('name');
+            };
+
+            return view('public.catalog', [
+                'region' => $regionModel,
+                'category' => 'tours',
+                'tours' => $regionQuery('tour')->paginate(9, ['*'], 'tours_page'),
+                'activities' => $regionQuery('activity')->paginate(9, ['*'], 'activities_page'),
+            ]);
+        }
         abort_unless(isset($map[$category ?? 'tours']), 404);
         $q = CatalogItem::published()->where('kind', $map[$category ?? 'tours'])->with(['media', 'region']);
         if ($regionModel) {
@@ -64,16 +81,12 @@ class PublicController extends Controller
 
     public function transport(Request $r)
     {
-        $filters = $r->validate(['region' => 'nullable|integer|exists:regions,id', 'q' => 'nullable|string|max:100']);
-        $q = TransportRoute::where('published', true)->whereHas('activeFares')->with(['region', 'media', 'activeFares.vehicleType.media']);
-        if (! empty($filters['region'])) {
-            $q->where('region_id', $filters['region']);
-        }
-        if (! empty($filters['q'])) {
-            $q->where(fn ($q) => $q->where('origin', 'like', '%'.$filters['q'].'%')->orWhere('destination', 'like', '%'.$filters['q'].'%'));
-        }
+        $routes = TransportRoute::where('published', true)
+            ->with(['region', 'activeFares'])
+            ->orderBy('name')
+            ->get();
 
-        return view('public.transport', ['routes' => $q->orderBy('name')->paginate(9), 'regions' => Region::all()]);
+        return view('public.transport', ['routes' => $routes]);
     }
 
     public function page(string $slug)
@@ -98,7 +111,10 @@ class PublicController extends Controller
         });
         app(OutboxService::class)->dispatchPending();
 
-        return back()->with('status', 'Your message has been received.');
+        $phone = preg_replace('/\D+/', '', (string) SiteSetting::valueFor('whatsapp', '+255776567456'));
+        $whatsappMessage = "Website enquiry\nName: {$d['name']}\nEmail: {$d['email']}\n\nMessage:\n{$d['message']}";
+
+        return redirect()->away('https://wa.me/'.$phone.'?text='.rawurlencode($whatsappMessage));
     }
 
     public function credits()

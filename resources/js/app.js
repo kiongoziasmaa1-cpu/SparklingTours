@@ -19,6 +19,12 @@ if(new URLSearchParams(window.location.search).has('visual_preview')){
 }
 const findVisualElement=(doc,path)=>doc.querySelector(path);
 const pagePath=path=>path.replace(/\/+$/,'')||'/';
+const updateContactLink=(element,value)=>{
+    if(!(element instanceof HTMLAnchorElement))return;
+    const href=element.getAttribute('href')||'';
+    if(href.startsWith('mailto:'))element.setAttribute('href',`mailto:${value.trim()}`);
+    else if(href.startsWith('tel:'))element.setAttribute('href',`tel:${value.replace(/[^\d+]/g,'')}`);
+};
 const applyVisualContent=()=>{
     const page=pagePath(window.location.pathname);
     if(!canEditVisualPage(page))return;
@@ -29,6 +35,7 @@ const applyVisualContent=()=>{
         if(change.type==='text'){
             element.textContent=change.value;
             if(change.value.includes('\n'))element.style.whiteSpace='pre-line';
+            updateContactLink(element,change.value);
         }else if(change.type==='image'){
             element.src=change.src;
             element.alt=change.alt||'';
@@ -108,7 +115,9 @@ if(visualEditor){
         const textTarget=target=>{
             const element=target.closest('h1,h2,h3,h4,h5,p,li,blockquote,figcaption,label,a,small,strong,em,span,div');
             if(!element||element.children.length||!element.textContent.trim())return null;
-            if(element.closest('a,nav,button,[role="button"],input,textarea,select,script,style,[aria-hidden="true"],[hidden]'))return null;
+            if(element.closest('nav,button,[role="button"],input,textarea,select,script,style,[aria-hidden="true"],[hidden]'))return null;
+            const link=element.closest('a');
+            if(link&&!/^(?:mailto:|tel:)/i.test(link.getAttribute('href')||''))return null;
             return element;
         };
         const positionRemoveButton=target=>{
@@ -148,6 +157,7 @@ if(visualEditor){
                 if(change.type==='text'){
                     element.textContent=change.value;
                     if(change.value.includes('\n'))element.style.whiteSpace='pre-line';
+                    updateContactLink(element,change.value);
                 }else if(change.type==='image'){
                     element.src=change.src;
                     element.alt=change.alt||'';
@@ -222,10 +232,11 @@ if(visualEditor){
                     target.textContent=value;
                     target.contentEditable='false';
                     if(value.includes('\n'))target.style.whiteSpace='pre-line';
+                    updateContactLink(target,value);
                     saveDraft(scope,path,{type:'text',value});
                 };
             },true);
-            setStatus('Click page text or a photo to edit. Links, navigation and buttons stay unchanged.');
+            setStatus('Click page text, a photo, email or phone number to edit. Other links, navigation and buttons stay unchanged.');
         };
         fileInput.addEventListener('change',async()=>{
             const file=fileInput.files?.[0];

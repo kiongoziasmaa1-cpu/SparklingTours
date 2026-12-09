@@ -177,20 +177,23 @@ class CatalogController extends Controller
     private function saveSimpleRoute(Request $request)
     {
         $data = $request->validate([
-            'route' => ['required', 'string', 'max:150', 'regex:/^.+\s+(?:to|[-–—→])\s+.+$/iu'],
+            'origin' => 'required|string|max:150',
+            'destination' => 'required|string|max:150',
             'region_id' => 'required|integer|exists:regions,id',
             'duration_minutes' => 'required|integer|min:1|max:10000',
-        ], ['route.regex' => 'Enter the route as a starting point and destination separated by “to”.']);
-        [$origin, $destination] = preg_split('/\s+(?:to|[-–—→])\s+/iu', trim($data['route']), 2);
+        ]);
+        $origin = trim($data['origin']);
+        $destination = trim($data['destination']);
+        $name = $origin.' to '.$destination;
 
         $route = TransportRoute::create([
             'region_id' => $data['region_id'],
-            'name' => trim($data['route']),
-            'slug' => Str::slug($data['route']).'-'.Str::lower(Str::random(5)),
-            'origin' => trim($origin),
-            'destination' => trim($destination),
+            'name' => $name,
+            'slug' => Str::slug($name).'-'.Str::lower(Str::random(5)),
+            'origin' => $origin,
+            'destination' => $destination,
             'duration_minutes' => $data['duration_minutes'],
-            'description' => 'Transport service from '.trim($origin).' to '.trim($destination).'.',
+            'description' => 'Transport service from '.$origin.' to '.$destination.'.',
             'published' => true,
         ]);
         Audit::record('catalog.saved', $route, ['section' => 'routes']);
@@ -252,7 +255,7 @@ return view('admin.catalog.index', ['type' => $type, 'def' => $def, 'records' =>
             $rules[$name] = $f[2];
         }
         if (array_key_exists('media_asset_id', $def['fields'])) {
-            $requiredImage = ! $record->exists && in_array($type, ['destinations', 'activities'], true);
+            $requiredImage = ! $record->exists && in_array($type, ['destinations', 'activities', 'tours'], true);
             $rules['image'] = ($requiredImage ? 'required' : 'nullable').'|file|image|mimes:jpg,jpeg,png,webp|max:10240|dimensions:max_width=6000,max_height=6000';
             $rules['image_alt'] = 'nullable|string|max:190';
         }
@@ -293,7 +296,9 @@ return view('admin.catalog.index', ['type' => $type, 'def' => $def, 'records' =>
                 $d['pricing_basis'] = 'per_person';
                 $d['is_free'] = false;
                 $d['published'] = true;
-                $d['duration_days'] = 1;
+                $d['duration_days'] = $type === 'tours'
+                    ? ($d['duration_days'] ?? $record->duration_days ?? 1)
+                    : 1;
             }
             if (! $record->exists) {
                 $d['slug'] = Str::slug($d['name']).'-'.Str::lower(Str::random(5));
@@ -357,10 +362,6 @@ return view('admin.catalog.index', ['type' => $type, 'def' => $def, 'records' =>
             abort_unless($record->kind === $def['kind'], 404);
         }
 
-        if (isset($def['kind']) && DB::table('booking_items')->where('catalog_item_id', $record->id)->exists()) {
-            return back()->withErrors(['delete' => 'This record is used by an existing booking and cannot be deleted.']);
-        }
-
         if (in_array($type, ['routes', 'vehicles'], true)) {
             $fares = TransportFare::query()
                 ->where($type === 'routes' ? 'transport_route_id' : 'vehicle_type_id', $record->id);
@@ -379,6 +380,7 @@ return view('admin.catalog.index', ['type' => $type, 'def' => $def, 'records' =>
             }
 
             if (isset($def['kind'])) {
+                DB::table('booking_items')->where('catalog_item_id', $record->id)->update(['catalog_item_id' => null]);
                 CatalogItem::query()->where('id', '!=', $record->id)->get(['id', 'included_item_ids'])->each(function (CatalogItem $item) use ($record): void {
                     $included = $item->included_item_ids ?? [];
                     $remaining = array_values(array_filter($included, fn ($id) => (int) $id !== (int) $record->id));

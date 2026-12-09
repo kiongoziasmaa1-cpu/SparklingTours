@@ -3,17 +3,21 @@
 @section('content')
 <div class="eyebrow">Transport</div>
 <h1>Add transport route</h1>
-<p>Enter a route, its approximate travel time and region.</p>
+<p>Enter the route, region and approximate travel time.</p>
 <div class="admin-card">
     <form method="post" action="{{route('admin.routes.store')}}">
         @csrf
         <input type="hidden" name="simple_add" value="1">
         <div class="row">
             <div class="col-md-6 mb-3">
-                <label class="form-label" for="route">Route *</label>
-                <input class="form-control @error('route')is-invalid @enderror" id="route" name="route" value="{{old('route')}}" placeholder="Airport to Stone Town" required maxlength="150">
-                <div class="form-text">Write the starting point and destination separated by “to”.</div>
-                @error('route')<div class="invalid-feedback d-block">{{$message}}</div>@enderror
+                <label class="form-label" for="origin">Origin *</label>
+                <input class="form-control @error('origin')is-invalid @enderror" id="origin" name="origin" value="{{old('origin')}}" required maxlength="150">
+                @error('origin')<div class="invalid-feedback d-block">{{$message}}</div>@enderror
+            </div>
+            <div class="col-md-6 mb-3">
+                <label class="form-label" for="destination">Destination *</label>
+                <input class="form-control @error('destination')is-invalid @enderror" id="destination" name="destination" value="{{old('destination')}}" required maxlength="150">
+                @error('destination')<div class="invalid-feedback d-block">{{$message}}</div>@enderror
             </div>
             <div class="col-md-6 mb-3">
                 <label class="form-label" for="duration-minutes">Approximate time (minutes) *</label>

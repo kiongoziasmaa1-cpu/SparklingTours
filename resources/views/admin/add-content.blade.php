@@ -10,6 +10,13 @@
 <div class="row g-3">
     <div class="col-md-6 col-xl-4">
         <article class="admin-card content-choice">
+            <h2>Homepage hero images</h2>
+            <p>Replace the photos in the homepage hero slideshow.</p>
+            <a class="btn btn-primary" href="{{route('admin.hero-images')}}">Change hero images</a>
+        </article>
+    </div>
+    <div class="col-md-6 col-xl-4">
+        <article class="admin-card content-choice">
             <h2>Gallery</h2>
             <p>Add or manage photos shown in the public gallery.</p>
             <a class="btn btn-primary" href="{{route('admin.gallery')}}">Open gallery</a>
@@ -18,7 +25,7 @@
     <div class="col-md-6 col-xl-4">
         <article class="admin-card content-choice">
             <h2>Transport</h2>
-            <p>Add a route, its approximate travel time and region.</p>
+            <p>Add a transport route for travelers to request online.</p>
             <div class="d-flex flex-wrap gap-2">
                 <a class="btn btn-primary" href="{{route('admin.routes.create',['simple'=>1])}}">Add transport route</a>
                 <a class="btn btn-outline-primary" href="{{route('admin.routes.index')}}">Manage routes</a>

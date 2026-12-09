@@ -9,7 +9,7 @@
                 <img src="{{ asset('images/2.jpg') }}" alt="" fetchpriority="high">
                 <div class="home-contact-visual-shade"></div>
                 <div class="home-contact-title">
-                    <h1 id="contact-heading">Contact us</h1>
+                    <h1 id="contact-heading">{{ $route ? 'Book transport: '.$route->name : 'Contact us' }}</h1>
                 </div>
             </div>
             <div class="home-contact-form-wrap">
@@ -19,7 +19,7 @@
                     <x-input name="email" label="Email address" type="email" :required="true" maxlength="190" autocomplete="email"/>
                     <div class="mb-3">
                         <label class="form-label" for="contact-message">Your message <span aria-hidden="true">*</span></label>
-                        <textarea class="form-control @error('message') is-invalid @enderror" id="contact-message" name="message" rows="4" required minlength="10" maxlength="3000">{{ old('message') }}</textarea>
+                        <textarea class="form-control @error('message') is-invalid @enderror" id="contact-message" name="message" rows="4" required minlength="10" maxlength="3000">{{ old('message', $route ? 'I would like to book transport from '.$route->origin.' to '.$route->destination.'. Please contact me with availability and pricing.' : '') }}</textarea>
                         @error('message')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="form-check home-contact-terms">

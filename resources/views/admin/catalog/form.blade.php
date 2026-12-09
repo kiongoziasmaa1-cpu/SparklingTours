@@ -46,7 +46,7 @@
                         <label class="form-label" for="edit-{{$name}}">
                             {{$label}}@if($required) <span class="text-danger" aria-hidden="true">*</span> <span class="text-muted">(required)</span>@endif
                         </label>
-                        <input class="form-control @error($name)is-invalid @enderror" id="edit-{{$name}}" name="{{$name}}" type="{{$fieldType}}" value="{{$value ?? (in_array($name, ['duration_days', 'minimum_passengers', 'maximum_vehicles']) ? 1 : ($name === 'maximum_passengers' ? 100 : ($name === 'duration_minutes' ? 60 : ($name === 'cutoff_hours' ? 0 : ''))))}}" @if($fieldType === 'number')step="any" min="0"@endif @required($required) @if($errors->has($name)) aria-invalid="true" aria-describedby="error-{{$name}}" @endif>
+                        <input class="form-control @error($name)is-invalid @enderror" id="edit-{{$name}}" name="{{$name}}" type="{{$fieldType}}" value="{{$value ?? (in_array($name, ['duration_days', 'minimum_passengers', 'maximum_vehicles']) ? 1 : ($name === 'maximum_passengers' ? 100 : ($name === 'duration_minutes' ? 60 : ($name === 'cutoff_hours' ? 0 : ''))))}}" @if($fieldType === 'number')@if($name === 'duration_days')min="1" step="1"@else step="any" min="0"@endif @endif @required($required) @if($errors->has($name)) aria-invalid="true" aria-describedby="error-{{$name}}" @endif>
                         @if($type === 'fares' && in_array($name, ['route_name', 'vehicle_type_name'], true))
                             <div class="form-text">Enter the exact name of a route or vehicle type already saved in the admin catalog.</div>
                         @endif
@@ -91,7 +91,7 @@
                     <img class="card-photo mb-3" src="{{$record->media->url()}}" alt="{{$record->media->alt}}">
                 @endif
                 <label class="form-label" for="catalog-image">Upload or replace photograph</label>
-                <input class="form-control mb-2" id="catalog-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" @required(!$record->exists && in_array($type, ['destinations', 'activities'], true))>
+                <input class="form-control mb-2" id="catalog-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" @required(!$record->exists && in_array($type, ['destinations', 'activities', 'tours'], true))>
                 <label class="form-label" for="catalog-image-alt">Photo description (optional)</label>
                 <input class="form-control mb-2" id="catalog-image-alt" name="image_alt" type="text" maxlength="190" value="{{old('image_alt')}}" placeholder="Leave blank to use the record name">
                 <div class="form-text">A short image description is helpful for accessibility. If left blank, the record name will be used.</div>
@@ -116,7 +116,7 @@
     </form>
     @if($record->exists)
         <hr>
-        <form method="post" action="{{route('admin.catalog.destroy', [$type, $record->id])}}" onsubmit="return confirm('Delete this record? This cannot be undone.')">
+        <form method="post" action="{{route('admin.catalog.destroy', [$type, $record->id])}}" onsubmit="return confirm('Delete this record? Existing booking details will be kept.')">
             @csrf
             @method('DELETE')
             <button class="btn btn-outline-danger" type="submit">Delete this record</button>

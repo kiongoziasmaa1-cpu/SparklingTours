@@ -2,8 +2,8 @@
 @section('title',$item->name.' · '.($site['company_name']??'Sparkling Tours'))
 @section('description',$item->summary)
 @section('content')
-<header class="page-intro"><div class="container"><div class="eyebrow">{{$item->region->name}} / {{ucfirst($item->kind)}}</div><h1>{{$item->displayName()}}</h1><p class="mt-3">{{$item->summary}}</p></div></header>
-<section class="container section-pad"><div class="row g-5"><div class="col-lg-8">
+<header class="page-intro"><div class="container"><div class="eyebrow">{{$item->region->name}} / {{ucfirst($item->kind)}}</div><h1>{{$item->displayName()}}</h1>@if(in_array($item->kind, ['tour', 'activity'], true))<p class="mt-3 mb-0 tour-description">{{$item->description}}</p>@else<p class="mt-3">{{$item->summary}}</p>@endif</div></header>
+<section class="container section-pad" @if(in_array($item->kind, ['tour', 'activity'], true))style="padding-top:32px"@endif><div class="row g-5"><div class="col-lg-8">
     @if($item->kind === 'tour' && $item->images->isNotEmpty())
         <div class="tour-detail-gallery">
             @if($item->media)
@@ -16,7 +16,9 @@
     @else
         <img class="tour-detail-photo mb-4" src="{{$item->media?->url()??asset(!empty($site['fallback_path'])?$site['fallback_path']:'images/zanzibar-beach.jpg')}}" alt="{{$item->media?->alt??$site['fallback_alt']??$item->name}}">
     @endif
-    <div class="detail-copy">{{$item->description}}</div>
+    @unless(in_array($item->kind, ['tour', 'activity'], true))
+        <div class="detail-copy">{{$item->description}}</div>
+    @endunless
     @foreach(['itinerary'=>'Your itinerary','inclusions'=>'What’s included','exclusions'=>'What’s excluded','arrangements'=>'What to arrange separately','requirements'=>'Get to know'] as $field=>$label)
         @if($item->$field)<h3 class="mt-4">{{$label}}</h3><div class="detail-copy mt-2">{{$item->$field}}</div>@endif
     @endforeach

@@ -88,6 +88,8 @@ Route::middleware(['auth', 'staff'])->group(function () {
         Route::delete('/routes/{route}', [Admin\CatalogController::class, 'destroyRoute'])->name('routes.destroy');
         Route::get('/settings', [Admin\OperationsController::class, 'settings'])->name('settings');
         Route::post('/settings', [Admin\OperationsController::class, 'saveSettings']);
+        Route::get('/hero-images', [Admin\OperationsController::class, 'heroImages'])->name('hero-images');
+        Route::post('/hero-images', [Admin\OperationsController::class, 'saveHeroImages'])->name('hero-images.save');
         Route::get('/media', [Admin\OperationsController::class, 'media'])->name('media');
         Route::post('/media', [Admin\OperationsController::class, 'upload']);
         Route::patch('/media/{asset}', [Admin\OperationsController::class, 'updateMedia'])->name('media.update');

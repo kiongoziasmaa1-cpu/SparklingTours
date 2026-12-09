@@ -2,6 +2,7 @@
 
 return [
     'timezone' => 'Africa/Dar_es_Salaam',
+    'home_hero_images' => ['zenj.jpg', 'jozaniforest.jpg', '8.jpg', 'serengeti-lion.jpg', 'kilimanjaro-moshi.jpg'],
     'captcha' => [
         'enabled' => env('CAPTCHA_ENABLED', true),
         'site_key' => env('TURNSTILE_SITE_KEY', ''),

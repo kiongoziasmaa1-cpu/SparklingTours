@@ -18,7 +18,7 @@
                         </td>
                         <td class="text-end text-nowrap">
                             <a class="btn btn-outline-primary btn-sm" href="{{route('admin.catalog.edit', [$type, $record->id])}}">Edit</a>
-                            <form method="post" action="{{route('admin.catalog.destroy', [$type, $record->id])}}" class="d-inline" onsubmit="return confirm('Delete this record? This cannot be undone.')">
+                            <form method="post" action="{{route('admin.catalog.destroy', [$type, $record->id])}}" class="d-inline" onsubmit="return confirm('Delete this record? Existing booking details will be kept.')">
                                 @csrf
                                 @method('DELETE')
                                 <button class="btn btn-outline-danger btn-sm" type="submit">Delete</button>

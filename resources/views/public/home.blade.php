@@ -3,27 +3,27 @@
 @php
     $heroSlides = [
         [
-            'image' => 'zenj.jpg',
+            'image' => $site['hero_slide_1_path'] ?? 'images/zenj.jpg',
             'title' => $site['hero_heading'] ?? 'Discover Zanzibar and Tanzania.',
             'description' => $site['hero_text'] ?? 'Find island escapes, remarkable landscapes and journeys shaped around you.',
         ],
         [
-            'image' => 'jozaniforest.jpg',
+            'image' => $site['hero_slide_2_path'] ?? 'images/jozaniforest.jpg',
             'title' => 'Find your way through Zanzibar.',
             'description' => 'Walk beneath the forest canopy and discover the island at your own pace.',
         ],
         [
-            'image' => '8.jpg',
+            'image' => $site['hero_slide_3_path'] ?? 'images/8.jpg',
             'title' => 'Make room for island life.',
             'description' => 'Explore turquoise shores, local culture and unforgettable coastal experiences.',
         ],
         [
-            'image' => 'serengeti-lion.jpg',
+            'image' => $site['hero_slide_4_path'] ?? 'images/serengeti-lion.jpg',
             'title' => 'Come closer to the wild.',
             'description' => 'Experience Tanzania’s remarkable wildlife and wide-open landscapes.',
         ],
         [
-            'image' => 'kilimanjaro-moshi.jpg',
+            'image' => $site['hero_slide_5_path'] ?? 'images/kilimanjaro-moshi.jpg',
             'title' => 'See Tanzania from a new perspective.',
             'description' => 'Plan a journey from the foothills of Kilimanjaro to the places beyond.',
         ],
@@ -32,7 +32,7 @@
 <section class="hero" data-hero-slideshow>
     <div class="hero-slides" aria-hidden="true">
         @foreach($heroSlides as $slide)
-            <img class="hero-image{{$loop->first ? ' is-active' : ''}}" data-hero-image src="{{asset('images/'.$slide['image'])}}" alt="" @if($loop->first)fetchpriority="high"@else loading="lazy"@endif>
+            <img class="hero-image{{$loop->first ? ' is-active' : ''}}" data-hero-image src="{{asset($slide['image'])}}" alt="" @if($loop->first)fetchpriority="high"@else loading="lazy"@endif>
         @endforeach
     </div>
     <div class="hero-frame">

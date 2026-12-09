@@ -23,12 +23,13 @@ class CatalogDefinition
             ];
             if ($type === 'tours') {
                 $fields += [
-                    'itinerary' => ['Your itinerary', 'textarea', 'required|string|max:15000'],
-                    'inclusions' => ['What’s included', 'textarea', 'required|string|max:3000'],
-                    'exclusions' => ['What’s excluded', 'textarea', 'required|string|max:3000'],
-                    'arrangements' => ['What to arrange separately', 'textarea', 'required|string|max:3000'],
+                    'duration_days' => ['Number of days', 'number', 'nullable|integer|min:1|max:365'],
+                    'itinerary' => ['Your itinerary', 'textarea', 'nullable|string|max:15000'],
+                    'inclusions' => ['What’s included', 'textarea', 'nullable|string|max:3000'],
+                    'exclusions' => ['What’s excluded', 'textarea', 'nullable|string|max:3000'],
+                    'arrangements' => ['What to arrange separately', 'textarea', 'nullable|string|max:3000'],
                     'price' => ['Price per person (optional)', 'number', 'nullable|decimal:0,2|min:0|max:9999999999'],
-                    'transport' => ['Transport', 'textarea', 'required|string|max:3000'],
+                    'transport' => ['Transport', 'textarea', 'nullable|string|max:3000'],
                 ];
             } elseif ($type === 'activities') {
                 $fields += [

@@ -25,10 +25,12 @@
                 <a class="sidebar-link @if(request()->routeIs('admin.dashboard')) is-active @endif" href="{{route('admin.dashboard')}}">Dashboard</a>
                 @if(auth()->user()->isAdmin())
                     <a class="sidebar-link @if(request()->routeIs('admin.content')) is-active @endif" href="{{route('admin.content')}}">Add contents</a>
+                    <a class="sidebar-link @if(request()->routeIs('admin.hero-images*')) is-active @endif" href="{{route('admin.hero-images')}}">Hero images</a>
                 @endif
                 <a class="sidebar-link @if(request()->routeIs('admin.bookings.*','admin.invoices.*')) is-active @endif" href="{{route('admin.bookings.index')}}">Bookings</a>
                 @if(auth()->user()->isAdmin())
                     <a class="sidebar-link @if(request()->routeIs('admin.staff')) is-active @endif" href="{{route('admin.staff')}}">Add users</a>
+                    <a class="sidebar-link @if(request()->routeIs('admin.settings')) is-active @endif" href="{{route('admin.settings')}}">Settings</a>
                 @endif
                 <a class="sidebar-link @if(request()->routeIs('admin.profile*')) is-active @endif" href="{{route('admin.profile')}}">Profile</a>
                 <form action="{{route('logout')}}" method="post" class="sidebar-logout">

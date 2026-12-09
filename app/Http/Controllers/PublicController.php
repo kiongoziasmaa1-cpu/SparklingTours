@@ -94,9 +94,13 @@ class PublicController extends Controller
         return view('public.page', ['page' => Page::where('slug', $slug)->where('published', true)->firstOrFail()]);
     }
 
-    public function contact()
+    public function contact(Request $request)
     {
-        return view('public.contact');
+        $route = $request->filled('route')
+            ? TransportRoute::where('slug', $request->string('route'))->where('published', true)->first()
+            : null;
+
+        return view('public.contact', compact('route'));
     }
 
     public function sendContact(Request $r, CaptchaVerifier $captcha)

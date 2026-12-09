@@ -26,9 +26,7 @@
                 <h3>{{$route->name}}</h3>
                 <p>{{$route->region->name}} · Approximately {{$route->duration_minutes}} min</p>
             </div>
-            @if($route->activeFares->isNotEmpty())
-                <a href="{{route('transport.book',$route->slug)}}">Book transport <span aria-hidden="true">→</span></a>
-            @endif
+            <a href="{{ $route->activeFares->isNotEmpty() ? route('transport.book',$route->slug) : route('contact',['route'=>$route->slug]) }}">Book transport <span aria-hidden="true">→</span></a>
         </div>
     @empty
         <p class="data-empty">No transport routes are currently available.</p>

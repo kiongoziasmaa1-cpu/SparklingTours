@@ -30,6 +30,35 @@ class OperationsController extends Controller
         return view('admin.settings', ['settings' => SiteSetting::pluck('value', 'key')->all(), 'media' => MediaAsset::all()]);
     }
 
+    public function heroImages()
+    {
+        $this->admin();
+
+        return view('admin.hero-images', ['settings' => SiteSetting::pluck('value', 'key')->all()]);
+    }
+
+    public function saveHeroImages(Request $r)
+    {
+        $this->admin();
+        $rules = [];
+        foreach (config('tourism.home_hero_images') as $index => $image) {
+            $rules['hero_slide_'.($index + 1)] = 'nullable|file|image|mimes:jpg,jpeg,png,gif,bmp,webp,avif|max:10240|dimensions:max_width=6000,max_height=6000';
+        }
+        $r->validate($rules);
+        $library = app(MediaLibrary::class);
+        $changed = false;
+        foreach (array_keys($rules) as $field) {
+            if ($r->hasFile($field)) {
+                SiteSetting::setValue($field.'_path', $library->store($r->file($field)));
+                $changed = true;
+            }
+        }
+        app()->forgetInstance('site.context');
+        Audit::record('hero_images.updated', $r->user());
+
+        return back()->with('status', $changed ? 'Hero images updated.' : 'No new hero images were selected.');
+    }
+
     public function saveSettings(Request $r)
     {
         $this->admin();
@@ -43,19 +72,27 @@ class OperationsController extends Controller
             UPLOAD_ERR_EXTENSION => 'A PHP extension stopped the image upload. Check the PHP and Apache error logs.',
         ];
         $genericUploadError = 'PHP rejected the image upload. Check the web PHP upload limits, temporary-folder permissions, and the PHP/Apache error logs.';
-        foreach (['hero_image', 'about_image', 'fallback_image', 'logo_image'] as $imageField) {
-            $uploadedFile = $r->file($imageField);
-            if ($uploadedFile && ! $uploadedFile->isValid()) {
-                $errorCode = $uploadedFile->getError();
-                $message = $uploadErrors[$errorCode] ?? "PHP reported an image upload error (code {$errorCode}). Check the PHP and Apache error logs.";
+        $uploadedLogo = $r->file('logo_image');
+        if ($uploadedLogo && ! $uploadedLogo->isValid()) {
+            $errorCode = $uploadedLogo->getError();
+            $message = $uploadErrors[$errorCode] ?? "PHP reported an image upload error (code {$errorCode}). Check the PHP and Apache error logs.";
 
-                return back()->withErrors([$imageField => $message])->withInput();
-            }
+            return back()->withErrors(['logo_image' => $message])->withInput();
         }
-        $d = $r->validate(['company_name' => 'required|string|max:150', 'email' => 'required_without:notification_email|nullable|email|max:190', 'notification_email' => 'required_without:email|nullable|email|max:190', 'phone' => 'nullable|string|max:40', 'whatsapp' => 'nullable|string|max:40', 'address' => 'nullable|string|max:300', 'hero_heading' => 'required|string|max:200', 'hero_text' => 'required|string|max:600', 'about_text' => 'required|string|max:4000', 'why_text' => 'required|string|max:3000', 'payment_instructions' => 'nullable|string|max:3000', 'invoice_terms' => 'nullable|string|max:3000', 'usd_tzs_rate' => 'nullable|decimal:0,6|min:0.000001|max:99999999', 'exchange_rate_date' => 'nullable|date', 'hero_media_id' => 'nullable|exists:media_assets,id', 'hero_image' => $imageRules, 'hero_alt' => 'required_with:hero_image|nullable|string|max:190', 'about_media_id' => 'nullable|exists:media_assets,id', 'about_image' => $imageRules, 'about_alt' => 'required_with:about_image|nullable|string|max:190', 'fallback_media_id' => 'nullable|exists:media_assets,id', 'fallback_image' => $imageRules, 'fallback_alt' => 'required_with:fallback_image|nullable|string|max:190', 'hero_button_primary' => 'nullable|string|max:50', 'hero_button_secondary' => 'nullable|string|max:50', 'social_twitter' => 'nullable|url:http,https|max:300', 'social_instagram' => 'nullable|url:http,https|max:300', 'social_facebook' => 'nullable|url:http,https|max:300', 'logo_id' => 'nullable|exists:media_assets,id', 'logo_image' => $imageRules, 'logo_alt' => 'nullable|string|max:190', 'demo_mode' => 'boolean'], [
-            'hero_image.uploaded' => $genericUploadError,
-            'about_image.uploaded' => $genericUploadError,
-            'fallback_image.uploaded' => $genericUploadError,
+        $d = $r->validate([
+            'company_name' => 'required|string|max:150',
+            'email' => 'required_without:notification_email|nullable|email|max:190',
+            'notification_email' => 'required_without:email|nullable|email|max:190',
+            'phone' => 'nullable|string|max:40',
+            'whatsapp' => 'nullable|string|max:40',
+            'address' => 'nullable|string|max:300',
+            'social_twitter' => 'nullable|url:http,https|max:300',
+            'social_instagram' => 'nullable|url:http,https|max:300',
+            'social_facebook' => 'nullable|url:http,https|max:300',
+            'logo_id' => 'nullable|exists:media_assets,id',
+            'logo_image' => $imageRules,
+            'logo_alt' => 'nullable|string|max:190',
+        ], [
             'logo_image.uploaded' => $genericUploadError,
             'logo_image.image' => 'Choose a valid raster image: JPEG, PNG, GIF, BMP, WebP or AVIF. SVG and other files cannot be displayed as a safe logo.',
             'logo_image.mimes' => 'Choose a JPEG, PNG, GIF, BMP, WebP or AVIF image for the logo.',
@@ -63,39 +100,23 @@ class OperationsController extends Controller
             'logo_image.dimensions' => 'The logo image must not exceed 6000 pixels in either dimension.',
         ]);
         $logoUploaded = $r->hasFile('logo_image');
-        if (! empty($d['usd_tzs_rate']) && empty($d['exchange_rate_date'])) {
-            return back()->withErrors(['exchange_rate_date' => 'Record the effective exchange-rate date.'])->withInput();
-        }
         $library = app(MediaLibrary::class);
-        $currentPaths = SiteSetting::whereIn('key', ['hero_path', 'about_path', 'fallback_path', 'logo_path'])->pluck('value', 'key');
-        foreach ([
-            'hero' => ['hero_media_id', 'hero_image', 'hero_alt', 'A dhow on the Zanzibar coast'],
-            'about' => ['about_media_id', 'about_image', 'about_alt', 'Safari landscape in Tanzania'],
-            'fallback' => ['fallback_media_id', 'fallback_image', 'fallback_alt', 'Tanzania landscape'],
-            'logo' => ['logo_id', 'logo_image', 'logo_alt', 'Company logo'],
-        ] as $slot => [$mediaField, $imageField, $altField, $defaultAlt]) {
-            $pathKey = $slot === 'logo' ? 'logo_path' : $slot.'_path';
-            $alt = $slot === 'logo' ? (($d[$altField] ?? '') ?: $d['company_name']) : ($d[$altField] ?? $defaultAlt);
-            $asset = null;
-            if ($r->hasFile($imageField)) {
-                $asset = MediaAsset::create([
-                    'path' => $library->store($r->file($imageField)),
-                    'alt' => $alt,
-                    'gallery' => false,
-                    'sort_order' => 0,
-                ]);
-            } elseif (! empty($d[$mediaField] ?? null)) {
-                $asset = MediaAsset::findOrFail($d[$mediaField]);
-            } else {
-                $asset = MediaAsset::where('path', $currentPaths->get($pathKey))->first();
-            }
-            $d[$pathKey] = $asset?->path ?? $currentPaths->get($pathKey, '');
-            if ($slot !== 'logo') {
-                $d[$slot.'_alt'] = $asset?->alt ?? $defaultAlt;
-            }
-            unset($d[$mediaField], $d[$imageField], $d[$altField]);
+        $currentLogoPath = SiteSetting::valueFor('logo_path', '');
+        $logoAlt = ($d['logo_alt'] ?? '') ?: $d['company_name'];
+        if ($r->hasFile('logo_image')) {
+            $asset = MediaAsset::create([
+                'path' => $library->store($r->file('logo_image')),
+                'alt' => $logoAlt,
+                'gallery' => false,
+                'sort_order' => 0,
+            ]);
+        } elseif (! empty($d['logo_id'] ?? null)) {
+            $asset = MediaAsset::findOrFail($d['logo_id']);
+        } else {
+            $asset = MediaAsset::where('path', $currentLogoPath)->first();
         }
-        $d['demo_mode'] = $r->boolean('demo_mode') ? '1' : '0';
+        $d['logo_path'] = $asset?->path ?? $currentLogoPath;
+        unset($d['logo_id'], $d['logo_image'], $d['logo_alt']);
         foreach ($d as $key => $value) {
             SiteSetting::setValue($key, $value);
         }app()->forgetInstance('site.context');
